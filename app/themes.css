@@ -1,0 +1,114 @@
+/* commun aux thèmes clairs */
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]){color-scheme:light}
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) header b:first-child{background:none;color:var(--brand)}
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) .progress .lbl,html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) h2,html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) .loc h3,html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) th{color:var(--txt)}
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) .stat b{color:color-mix(in srgb,var(--c) 62%,#000)}
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) .pod .kc,html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) .pod .rk{color:color-mix(in srgb,var(--m) 65%,#000);text-shadow:none}
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) .pod .sp>div{background:#ffffffb8}
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) tr.dead td{background:#fecaca}
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) button.state.ok{background:#bbf7d0;color:#14532d}html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) button.state.ko{background:#fecaca;color:#7f1d1d}
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) button.on{color:#14101f}
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) .badges i{opacity:.55}html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) .badges i.got,html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) .badges i.now{opacity:1}
+html:not([data-theme=nuit],[data-theme=tv],[data-theme=noir],[data-theme=lune]) aside li.dead span{color:#b91c1c}
+
+/* Pokédex : blanc net, bandeau rouge */
+[data-theme=pokedex]{--bg:#f4f5f8;--card:#fff;--card2:#f0f1f6;--line:#dfe1ea;--txt:#1d1f2b;--mut:#646879;--brand:#fff}
+[data-theme=pokedex] body{background:var(--bg)}
+[data-theme=pokedex] header{background:linear-gradient(#e3350d,#c92a06);border-bottom:6px solid #1d1f2b;padding-bottom:14px}
+[data-theme=pokedex] header b:first-child::before{content:"";display:inline-block;width:22px;height:22px;margin-right:10px;vertical-align:-2px;border-radius:50%;border:3px solid #1d1f2b;background:radial-gradient(circle,#fff 0 3px,#1d1f2b 3px 5px,transparent 5px),linear-gradient(#e3350d 0 44%,#1d1f2b 44% 56%,#fff 56%)}
+[data-theme=pokedex] #status{background:#fff;color:#1d1f2b}
+[data-theme=pokedex] #hero{padding-top:14px}
+[data-theme=pokedex] nav{background:#ffffffee}
+[data-theme=pokedex] .progress,[data-theme=pokedex] .stat,[data-theme=pokedex] .slot,[data-theme=pokedex] .card,[data-theme=pokedex] table{box-shadow:0 3px 12px #1d1f2b14}
+[data-theme=pokedex] .slot:not(.empty){background:linear-gradient(color-mix(in srgb,var(--c) 30%,#fff),#fff 75%);border:2px solid var(--c)}
+
+/* Jeu GBA : menu à gauche, boîtes de dialogue, police pixel, ciel et herbe */
+@font-face{font-family:Pixel;src:url(dotgothic16-latin-400-normal.woff2) format("woff2")}
+[data-theme=gba]{--bg:#a8d8f8;--card:#f8f8f0;--card2:#d8ecff;--line:#a8b8c8;--txt:#303038;--mut:#606878;--brand:#303038;--frame:#4870a8}
+[data-theme=gba] body{font-family:Pixel,ui-monospace,monospace;font-size:14px;background:linear-gradient(#88c8f8,#c8ecff 55%,#88d070 55%,#58a848) fixed;
+ display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"head head" "menu hero" "menu main";column-gap:14px;align-content:start}
+[data-theme=gba] button,[data-theme=gba] select,[data-theme=gba] input{font-family:inherit}
+[data-theme=gba] header{grid-area:head;margin:10px 14px;padding:10px 16px}
+[data-theme=gba] #hero{grid-area:hero;padding:0 14px 0 0}
+[data-theme=gba] nav{grid-area:menu;flex-direction:column;flex-wrap:nowrap;gap:0;align-self:start;margin:0 0 14px 14px;padding:8px;top:8px;max-height:calc(100vh - 16px);overflow:auto;backdrop-filter:none}
+[data-theme=gba] main{grid-area:main;padding:14px;margin:12px 14px 20px 0;align-self:start}
+[data-theme=gba] header,[data-theme=gba] nav,[data-theme=gba] main,[data-theme=gba] .progress,[data-theme=gba] .stat,[data-theme=gba] aside{background:#f8f8f0;border:3px solid var(--frame);border-radius:8px;box-shadow:inset 0 0 0 2px #f8f8f0,inset 0 0 0 4px #a8c8e8,0 4px 0 #00000030}
+[data-theme=gba] nav button{flex:none;background:none;border:0;border-radius:0;box-shadow:none;text-align:left;font-size:15px;padding:4px 6px}
+[data-theme=gba] nav button::before{content:"▶";display:inline-block;width:18px;visibility:hidden;color:#e04030}
+[data-theme=gba] nav button:hover::before,[data-theme=gba] nav button.on::before{visibility:visible}
+[data-theme=gba] nav button.on{background:#d8ecff;color:#303038}
+[data-theme=gba] nav button.gym{border-right:8px solid var(--c)}
+[data-theme=gba] .stat b{font-size:26px}
+[data-theme=gba] .slot:not(.empty){background:#70b8a0;border:3px solid #285848;border-radius:16px 4px;box-shadow:0 4px 0 #00000040;color:#fff;text-shadow:1px 1px 0 #303038}
+[data-theme=gba] .slot small{color:#fff}[data-theme=gba] .slot.empty{background:#ffffff66;border-color:#4870a8}
+[data-theme=gba] .hp{height:8px;border:2px solid #303038;background:#505058;border-radius:4px}
+[data-theme=gba] .card,[data-theme=gba] table,[data-theme=gba] .pod{border:3px solid var(--frame);border-radius:8px;box-shadow:0 4px 0 #00000025}
+[data-theme=gba] .card.poke{background:color-mix(in srgb,var(--c) 28%,#f8f8f0)}
+[data-theme=gba] .pod{background:color-mix(in srgb,var(--m) 30%,#f8f8f0);border-color:color-mix(in srgb,var(--m) 70%,#303038)}
+[data-theme=gba] .type{border-radius:3px}[data-theme=gba] button{border-radius:5px}
+@media(max-width:800px){[data-theme=gba] body{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "hero" "menu" "main"}[data-theme=gba] nav{position:static;flex-direction:row;flex-wrap:wrap;margin-right:14px}[data-theme=gba] main,[data-theme=gba] #hero{margin-left:14px}}
+
+/* Diffusion TV */
+
+/* noir */
+html[data-theme=noir]:root{--bg:#000;--card:#000;--card2:#0d0d0d;--line:#262626;--txt:#fafafa;--mut:#8a8a8a}
+html[data-theme=noir] body{background:#000!important;display:grid;grid-template-columns:210px minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"menu head" "menu hero" "menu main";font-family:-apple-system,"Helvetica Neue",Inter,sans-serif!important}
+html[data-theme=noir] header{grid-area:head;padding:28px 32px 4px}
+html[data-theme=noir] header b:first-child{background:none!important;color:#fff!important;font-size:40px!important;letter-spacing:-2px;font-weight:800}
+html[data-theme=noir] #hero{grid-area:hero;padding:12px 32px;gap:28px}
+html[data-theme=noir] .progress,html[data-theme=noir] .stat{background:none;border:0;border-radius:0;padding:0;align-items:flex-start}
+html[data-theme=noir] .progress .lbl{color:#fff!important;font-size:22px}
+html[data-theme=noir] .stat b{font-size:54px;font-weight:200;color:#fff!important}
+html[data-theme=noir] #hero .team{width:100%;gap:0;border-block:1px solid #262626}
+html[data-theme=noir] .slot:not(.empty){flex:1;max-width:160px;min-height:120px;background:none;border:0;border-radius:0;border-top:4px solid var(--c);align-items:flex-start;padding:12px 14px}
+html[data-theme=noir] .slot b{font-size:18px}
+html[data-theme=noir] .slot.empty{flex:1;max-width:160px;border:0;min-height:120px}
+html[data-theme=noir] nav{grid-area:menu;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-self:start;height:100vh;top:0;overflow:auto;gap:0;padding:26px 14px;background:#000!important;border:0!important;border-right:1px solid #262626!important}
+html[data-theme=noir] nav button{flex:none;text-align:left;background:none;border:0;border-radius:6px;color:#8a8a8a;padding:5px 10px}
+html[data-theme=noir] nav button.gym{border-left:3px solid var(--c);border-bottom:0;border-radius:0}
+html[data-theme=noir] nav button.on{background:#fff!important;color:#000!important;box-shadow:none!important}
+html[data-theme=noir] main{grid-area:main;padding:16px 32px}
+html[data-theme=noir] h2{border:0!important;padding:0!important;font-weight:300;font-size:26px}
+html[data-theme=noir] .card,html[data-theme=noir] .card.poke{background:none;border:0;border-top:1px solid #333;border-radius:0;padding:14px 0}
+html[data-theme=noir] .card.poke{border-top:2px solid var(--c)}
+html[data-theme=noir] table{background:#000;border:0;border-radius:0}
+html[data-theme=noir] th{background:#000;color:#8a8a8a!important;font-weight:500}
+html[data-theme=noir] main{min-width:0;overflow-x:auto}
+
+/* noir : finitions */
+html[data-theme=noir] body{grid-template-columns:200px minmax(0,1fr);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+html[data-theme=noir] header{align-items:center;gap:14px}
+html[data-theme=noir] select,html[data-theme=noir] #theme{appearance:none;-webkit-appearance:none;background:#0d0d0d;border:1px solid #262626;border-radius:999px;color:#bbb;padding:7px 16px;cursor:pointer}
+html[data-theme=noir] header button{background:none;border:1px solid #262626;color:#bbb}
+html[data-theme=noir] header button:hover{border-color:#f87171;color:#f87171}
+html[data-theme=noir] #hero{align-items:stretch}
+html[data-theme=noir] .progress{justify-content:center;padding-right:28px;border-right:1px solid #262626}
+html[data-theme=noir] .badges i.now{box-shadow:0 0 12px var(--c)}
+html[data-theme=noir] .stat{min-width:72px}
+html[data-theme=noir] .stat b{line-height:1}
+html[data-theme=noir] .stat span{text-transform:uppercase;letter-spacing:2px;font-size:11px;color:#777}
+html[data-theme=noir] #hero .team{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;border:0;padding:0}
+html[data-theme=noir] .slot:not(.empty){max-width:none;min-height:136px;justify-content:flex-end;border:1px solid #1f1f1f;border-top:3px solid var(--c);border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#000),#000 75%);padding:12px 14px;transition:transform .15s,border-color .15s}
+html[data-theme=noir] .slot:not(.empty):hover{transform:translateY(-3px);border-color:var(--c)}
+html[data-theme=noir] .slot.empty{max-width:none;min-height:136px;border:1px dashed #222;border-radius:14px}
+html[data-theme=noir] .slot .spr{width:72px;height:72px;align-self:flex-end;margin-bottom:auto;image-rendering:pixelated}
+html[data-theme=noir] .slot small{color:#888}
+html[data-theme=noir] .hp{height:4px;border-radius:4px;background:#1c1c1c}
+html[data-theme=noir] nav button{font-size:13px;transition:background .12s,color .12s}
+html[data-theme=noir] nav button:hover{background:#111!important;color:#fff}
+html[data-theme=noir] nav button.gym{border:0;border-radius:6px}
+html[data-theme=noir] nav button.gym::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:9px;vertical-align:1px}
+html[data-theme=noir] nav button[data-tab="Brawly"]{margin-top:18px}
+html[data-theme=noir] nav button[data-tab="Dresseurs"]{margin-top:18px}
+html[data-theme=noir] nav button.on:hover{background:#fff!important;color:#000!important}
+html[data-theme=noir] h2{font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:3px;color:#777;margin-top:28px}
+html[data-theme=noir] .card.poke{border:1px solid #1f1f1f;border-top:2px solid var(--c);border-radius:14px;background:#080808;padding:14px 16px}
+html[data-theme=noir] .card.loc{border:1px solid #1f1f1f;border-radius:14px;background:#080808;padding:12px 16px}
+html[data-theme=noir] .type{border-radius:999px;background:color-mix(in srgb,var(--c) 18%,#000);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,#000);text-shadow:none}
+html[data-theme=noir] th{text-transform:uppercase;letter-spacing:1px;font-size:11px;border-bottom:1px solid #333}
+html[data-theme=noir] td{border-color:#161616}
+html[data-theme=noir] table:not(.ko-table) tbody tr:hover td{background:#0e0e0e}
+@media(max-width:1000px){html[data-theme=noir] #hero .team{grid-template-columns:repeat(3,minmax(0,1fr))}}
+html[data-theme=noir] #hero .slot{width:auto!important;min-width:0}
+html[data-theme=noir] .slot b{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-theme=noir] .ko-table th{color:#16121f!important;border:0;text-transform:none;letter-spacing:0;font-size:inherit}
