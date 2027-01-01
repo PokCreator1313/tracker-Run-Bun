@@ -94,6 +94,12 @@ function compute() {
   const first = hidden ? null : live.events.find(e => e.type === 'catch');
   const starters = Object.values(D.encounters[0].methods).flat().map(r => norm(r.mon));
   if (first && mons.has(first.pid) && family(first.species).some(f => starters.includes(norm(f)))) mons.get(first.pid).location = 'Starter';
+  // le starter est parfois noté « Fateful Encounter » par le jeu : on le reconnaît à son espèce
+  if (![...mons.values()].some(m => m.location === 'Starter')) {
+    const all = [...mons.values()].filter(m => m.species && family(m.species).some(f => starters.includes(norm(f))));
+    const s = all.find(m => m.location === 'Fateful Encounter') || all[0];
+    if (s) s.location = 'Starter';
+  }
   const manual = store('dead.' + live.run) || {};
   for (const [pid, d] of Object.entries(manual)) if (mons.has(pid)) mons.get(pid).dead = d ? (mons.get(pid).dead || 'Marqué à la main') : null;
   const list = hidden ? [] : [...mons.values()].filter(m => m.species);
