@@ -88,3 +88,13 @@ html[data-page="Rencontres"] #locs .loc.sel .head{pointer-events:none;font-size:
 .filtres button.on{outline:2px solid var(--txt);outline-offset:-2px}
 .help{cursor:pointer;min-width:34px}
 @media(max-width:700px){html[data-page="Rencontres"] #main{grid-template-columns:minmax(0,1fr)}html[data-page="Rencontres"] #main>#locs{grid-column:1}.lieux{position:static;max-height:240px;margin-bottom:10px}}
+
+/* Rencontres : zones déjà faites en vert, avec le Pokémon obtenu */
+.lieux button.fait{background:linear-gradient(90deg,#1f4a34,#1b2e2c)!important;border-color:#4ade80!important;box-shadow:inset 5px 0 0 #4ade80}
+.lieux button.fait.on{box-shadow:inset 5px 0 0 #4ade80,0 0 0 2px #fff}
+.lieux button.fait i{color:#0f0d1a;background:#4ade80;border-radius:99px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0}
+.lieux button.fait i::after{content:"✓";font-size:13px}
+.lieux button.fait b{color:#a8c8b6;font-size:11px}
+.lieux button.fait small{color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px}
+.lieux button.fait small .spr{width:44px!important;height:44px!important}
+.lieux button.fait small small{display:none}
