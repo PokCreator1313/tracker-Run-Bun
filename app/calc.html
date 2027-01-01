@@ -5133,7 +5133,7 @@ applyAttackerSpecies = n => { state.attacker.types = null; if (n !== state.attac
 const SETTERS = { DROUGHT: ["weather", "soleil"], DRIZZLE: ["weather", "pluie"], SAND_STREAM: ["weather", "sable"], SNOW_WARNING: ["weather", "neige"],
   ELECTRIC_SURGE: ["terrain", "electrik"], GRASSY_SURGE: ["terrain", "herbu"], PSYCHIC_SURGE: ["terrain", "psy"], MISTY_SURGE: ["terrain", "brumeux"],
   DESOLATE_LAND: ["special", "harsh"], PRIMORDIAL_SEA: ["special", "heavy"], DELTA_STREAM: ["special", "winds"] };
-const seenAbility = {}, setBy = {};
+const seenAbility = {}, setBy = {}, setValues = {};
 function applySetters() {
   let changed = false;
   for (const side of ["defender", "attacker"]) {
@@ -5143,17 +5143,28 @@ function applySetters() {
     seenAbility[side] = key;
     const old = setBy[side], next = SETTERS[id];
     delete setBy[side];
-    if (old && state.field[old[0]] === old[1] && !(next && next[0] === old[0])) {
+    // La météo et les champs restent quand on change de Pokémon ; seules les météos primales partent avec leur lanceur.
+    if (old && old[0] === "special" && state.field[old[0]] === old[1] && !(next && next[0] === old[0])) {
       state.field[old[0]] = "none"; if (old[0] === "special") state.field.weather = "none"; changed = true;
     }
     if (next) {
-      const [k, v] = next; setBy[side] = next; state.field[k] = v; changed = true;
+      const [k, v] = next; setBy[side] = next; setValues[k] = v; state.field[k] = v; changed = true;
       if (k === "weather") state.field.special = "none";
       if (k === "special") state.field.weather = v === "harsh" ? "soleil" : v === "heavy" ? "pluie" : "none";
     }
   }
   return changed;
 }
+// Nouveau combat : on retire ce que les talents du combat précédent avaient posé.
+const selectSetters = selectTrainerByIdx;
+selectTrainerByIdx = (idx, sync) => {
+  if (idx !== selectedTrainerIdx) {
+    for (const k in setValues) if (state.field[k] === setValues[k]) { state.field[k] = "none"; if (k === "special") state.field.weather = "none"; }
+    for (const o of [setValues, setBy, seenAbility]) for (const k in o) delete o[k];
+    renderFieldForm();
+  }
+  selectSetters(idx, sync);
+};
 const resultSetters = renderResult;
 renderResult = function () {
   if (applySetters()) { renderFieldForm(); refreshStatCells("attacker"); refreshStatCells("defender"); updateAllSlotBadges(); }
