@@ -752,6 +752,14 @@ body:not(.light) .mv.main, .mv.main { background:var(--sel); border-color:#aaa; 
 #calc-my-box .calc-box-sprite, #box2 .calc-box-sprite, #trash .calc-box-sprite, #calc-my-team .calc-pill-sprite { width:54px; height:54px; flex:0 0 auto; object-fit:contain; image-rendering:pixelated; }
 #calc-my-box > :not(.calc-box-tile), #box2 > :not(.calc-box-tile), #trash > :not(.calc-box-tile), #calc-my-team > :not(.calc-trainer-pill) { grid-column:1 / -1; }
 
+/* Moins contrasté : bordures douces et champs plats (thème sombre) */
+body:not(.light) { --border:#4d4d4d; --text:#d6d6d6; --muted:#a0a0a0; color:#d6d6d6; }
+body:not(.light) .box { border-color:#454545; border-radius:8px; }
+body:not(.light) input[type=text], body:not(.light) input[type=number], body:not(.light) textarea, body:not(.light) select, body:not(.light) .sp-row .calc-species-input { background:#232323; color:#d6d6d6; border:1px solid #4a4a4a; border-radius:6px; }
+body:not(.light) .mv, body:not(.light) .mv.main, body:not(.light) .pill, body:not(.light) .tg span, body:not(.light) .crit-btn.on, body:not(.light) .tg input:checked + span { border-color:#505050; }
+body:not(.light) .pill:hover, body:not(.light) .tg span:hover { border-color:#777; }
+body:not(.light) .group { border-bottom-color:#454545; }
+
 </style>
 </head>
 <body>
@@ -1036,6 +1044,10 @@ function findMoveByLooseName(name) {
   if (MOVE_EN_FR[normalizedEn] && CALC_MOVES[MOVE_EN_FR[normalizedEn]]) return MOVE_EN_FR[normalizedEn];
   const enKey = Object.keys(MOVE_EN_FR).find(k => normC(k) === t);
   if (enKey && CALC_MOVES[MOVE_EN_FR[enKey]]) return MOVE_EN_FR[enKey];
+  // Anciennes écritures collées ("ThunderPunch", "DynamicPunch"...)
+  const sq = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const sqKey = Object.keys(MOVE_EN_FR).find(k => sq(k) === sq(name));
+  if (sqKey && CALC_MOVES[MOVE_EN_FR[sqKey]]) return MOVE_EN_FR[sqKey];
   return null;
 }
 
