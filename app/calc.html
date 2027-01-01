@@ -5856,7 +5856,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
   renderTop = function (ms) {
     base(ms);
     if (ms !== "def") return;
-    const box = document.getElementById("top-def"), p = !state.field.multiTarget && probabilities();
+    const box = document.getElementById("top-def"), p = probabilities();
     const rows = box.querySelectorAll("label.mv");
     if (p) rows.forEach((row, i) => {
       const ko = row.nextElementSibling.nextElementSibling, v = p.bySlot[i];
@@ -5868,9 +5868,9 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     });
     box.querySelector(".mvs").classList.toggle("ai", !!p);
     const bar = document.createElement("div"); bar.className = "ai-bar";
-    bar.innerHTML = p ? `<span>Bold %: chance the AI picks the move (estimate).</span>
+    bar.innerHTML = p ? `<span>Bold %: chance the AI picks the move (estimate).</span>${state.field.multiTarget ? "<span>Double battle: 1v1 only, target and partner are not taken into account.</span>" : ""}
       ${(c => OPTIONS.filter(o => o[2](c)).map(([k, label]) => `<label><input type="checkbox" data-ai="${k}" ${opt[k] ? "checked" : ""}> ${label}</label>`).join(""))(context())}${p.notes.map(n => `<small>${n}</small>`).join("")}`
-      : "<span>AI choice odds: singles only for now.</span>";
+      : "";
     box.append(bar);
   };
   document.addEventListener("change", e => { const k = e.target.dataset && e.target.dataset.ai; if (k) { opt[k] = e.target.checked; renderResult(); } });
