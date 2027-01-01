@@ -22,8 +22,20 @@ Le script lit le jeu sans rien y modifier. La page se met à jour après chaque 
 - **Leaderboard** et **Stats avancées** : KO, apparitions, boss, morts.
 - **Rencontres** : Pokémon possibles par zone avec leurs %. Les zones faites sont en vert (filtres « Faits » ou « Tous »).
 - **Dresseurs** et **Champions** : les équipes adverses.
-- **Calculateur** (en anglais) : ta box arrive toute seule avec niveaux, IV, natures, talents et objets tenus. Choisis un dresseur pour voir les dégâts des deux côtés.
+- **Calculateur** (en anglais) : voir plus bas.
 - **Inventaire** et **Guides** : objets à récupérer et informations sur le jeu.
+
+## Le calculateur
+Ta box arrive toute seule avec niveaux, IV, natures, talents et objets tenus. Choisis un dresseur pour voir les dégâts des deux côtés.
+
+- **Changer de combat** : boutons **Previous / Next Trainer**, ⏮ pour revenir au premier, ou la recherche. Ça ne fait pas avancer ta partie.
+- **Ta progression** : **Back to my progress** ramène à ton prochain combat, et **Next unbeaten** liste les suivants.
+- **Starter** : Turtwig, Chimchar ou Piplup. **Auto** le détecte depuis ton équipe ou ta box. L'équipe de la rivale en dépend.
+- **Méga** : un Pokémon qui tient sa Méga-Gemme a deux cases (normale et Méga), chacune avec ses couleurs. Le bouton **Mega** passe de l'une à l'autre. Rayquaza n'a pas de gemme : utilise la liste **Forme**.
+- **Pourcentages de l'IA** : à côté des dégâts de l'adversaire, la chance estimée qu'il choisisse chaque attaque. En combat simple seulement.
+
+## Les Pokémon échangés
+Le Pokémon reçu a sa propre ligne et son propre numéro. Celui que tu as donné garde la sienne, avec ses KO et le statut **Échangé**.
 
 ## Ce qui se remplit à la main
 - Les objets ramassés, les Super Bonbons et les Écailles Cœur.
@@ -34,6 +46,8 @@ Le script lit le jeu sans rien y modifier. La page se met à jour après chaque 
 - **Style** : change l'apparence.
 - **Sauvegarder / Restaurer** : garde tes données avant une mise à jour ou un changement d'ordinateur.
 - **Reset run** : vide le tracker pour la partie en cours (ta sauvegarde de jeu n'est pas touchée).
+
+Si tu recharges une sauvegarde plus ancienne (ou une savestate), le tracker retire ce qui s'est passé après.
 
 ## Mettre à jour
 1. Dans l'ancien tracker : **Sauvegarder**.
