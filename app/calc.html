@@ -775,6 +775,12 @@ body.light .movedrop { background:#fff; border-color:#8b90a0; }
 .dbl-note { flex-basis:100%; width:100%; grid-column:1 / -1; box-sizing:border-box; margin-top:6px; padding:6px 8px; border:1px solid #6b6038; border-radius:6px; background:#2f2c1f; color:#e6d99a; font-size:12px; line-height:1.4; text-align:left; }
 body.light .dbl-note { background:#fff6cf; color:#4a3f00; }
 
+/* Sprites qui tiennent dans la case (gros Pokémon compris) */
+#calc-my-box > .calc-box-tile, #box2 > .calc-box-tile, #trash > .calc-box-tile, #calc-my-team .calc-trainer-pill { height:50px; }
+#calc-my-box .calc-box-sprite, #box2 .calc-box-sprite, #trash .calc-box-sprite, #calc-my-team .calc-pill-sprite { width:50px; height:50px; }
+/* Écrans non Retina : réduction lissée, sinon des pixels sautent */
+@media (max-resolution: 1.5dppx) { #calc-my-box img, #box2 img, #trash img, #calc-my-team img, #calc-trainer-team img { image-rendering:auto !important; } }
+
 </style>
 </head>
 <body>
