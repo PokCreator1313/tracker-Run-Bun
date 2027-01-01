@@ -5614,7 +5614,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     const ab = (...x) => !breaks && x.includes(c.myAb);
     const f = state.field, grounded = !is("Vol") && !ab("LEVITATE");
     if (AT_FOE.has(n)) {
-      if (ab("GOOD_AS_GOLD") || (c.aiAb === "PRANKSTER" && is("Tenebres"))) return true;
+      if (ab("GOOD_AS_GOLD") || ((n === "Trick" || n === "Switcheroo") && ab("STICKY_HOLD")) || (c.aiAb === "PRANKSTER" && is("Tenebres"))) return true;
       if (SOUNDS.has(n) && ab("SOUNDPROOF")) return true;
       if (POWDER.has(n) && (is("Plante") || ab("OVERCOAT") || /safety goggles|lunettes filtre/i.test(c.me.item || ""))) return true;
       if ((POWDER.has(n) || n === "Leech Seed" || n === "Grass Whistle") && ab("SAP_SIPPER")) return true;
@@ -5633,7 +5633,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
   const WEATHER = { "Sunny Day": "soleil", "Rain Dance": "pluie", "Sandstorm": "sable", "Hail": "neige" };
   const TERRAIN = { "Electric Terrain": "electrik", "Grassy Terrain": "herbu", "Psychic Terrain": "psy", "Misty Terrain": "brumeux" };
   const CONFUSE = list("Confuse Ray|Supersonic|Sweet Kiss|Teeter Dance|Swagger|Flatter");
-  const ALLY = list("Coaching|Helping Hand|Follow Me|Rage Powder|Heal Pulse|Ally Switch");
+  const ALLY = list("Coaching|Helping Hand|Follow Me|Rage Powder|Heal Pulse|Ally Switch|Role Play");
   function unusable(m, c) {
     const n = m.name, f = state.field, own = sides[1], item = c.ai.item || "";
     const types = c.types(c.ai), myTypes = c.types(c.me), asleep = c.ai.status === "slp";
@@ -5742,7 +5742,16 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
       return s;
     }
     if (n === "Will-O-Wisp") return st ? -20 : 6 + (chance(.37) ? (c.physical ? 1 : 0) + (c.theirs.some(m => m.name === "Hex") ? 1 : 0) : 0);
-    if (n === "Toxic" || n === "Poison Powder" || n === "Poison Gas") return st ? -20 : 6;
+    if (n === "Toxic" || n === "Poison Powder" || n === "Poison Gas") {
+      if (st) return -20;
+      const extra = !c.theirs.some(m => m.r && m.r.koNow) && c.myHp > .2 && chance(.38) && (has(c, "Hex", "Venom Drench") || c.aiAb === "MERCILESS") && !c.mine.some(m => !m.status);
+      return extra ? 8 : 6;
+    }
+    if (n === "Trick" || n === "Switcheroo") {
+      const item = c.ai.item ? CALC_ITEMS[c.ai.item] || c.ai.item : "";
+      if (["Flame Orb", "Toxic Orb", "Black Sludge"].includes(item)) return chance(.5) ? 6 : 7;
+      return ["Iron Ball", "Lagging Tail", "Sticky Barb"].includes(item) ? 7 : 5;
+    }
     if (["Agility", "Rock Polish", "Autotomize"].includes(n)) return c.faster ? -20 : 7;
     if ((OFF.has(n) || DEF.has(n) || n === "Stuff Cheeks") && !(n === "Curse" && c.types(c.ai).includes("Spectre"))) {
       if (koFirst(c)) return -20;
@@ -5791,7 +5800,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     // Vol Magnétik : absent du document, valeurs reprises du calculateur de sylmar
     if (n === "Magnet Rise") return opt.risen ? -20 : c.faster && c.mine.some(m => m.info.type === "Sol" && !m.status) ? 8 : 5;
     if (n === "Trick Room") return c.faster ? 5 : 10;
-    if (n === "Taunt") return opt.taunted ? -20 : c.mine.some(m => m.name === "Trick Room") && !state.field.trick ? 9 : 6;
+    if (n === "Taunt") return opt.taunted ? -20 : (c.mine.some(m => m.name === "Trick Room") && !state.field.trick) || (sides[1].aurora && c.faster && c.mine.some(m => m.name === "Defog")) ? 9 : 6;
     if (n === "Destiny Bond") return c.faster && c.dead ? (chance(.81) ? 7 : 6) : c.faster ? 6 : (chance(.5) ? 5 : 6);
     if (n === "Substitute") {
       if (c.aiHp <= .5 || c.myAb === "INFILTRATOR") return -20;
