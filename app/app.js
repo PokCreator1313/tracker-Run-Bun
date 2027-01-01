@@ -372,6 +372,7 @@ views['Dresseurs'] = S => {
   return html + '</div>';
 };
 for (const [n, g] of Object.entries(D.grids)) if (n !== 'Items') views[n] = () => g;
+for (const [n, h] of Object.entries(window.DOCS || {})) views[n] = () => h;
 
 function render() {
   const S = compute();

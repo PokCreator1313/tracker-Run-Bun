@@ -112,3 +112,21 @@ html[data-theme=noir] table:not(.ko-table) tbody tr:hover td{background:#0e0e0e}
 html[data-theme=noir] #hero .slot{width:auto!important;min-width:0}
 html[data-theme=noir] .slot b{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-theme=noir] .ko-table th{color:#16121f!important;border:0;text-transform:none;letter-spacing:0;font-size:inherit}
+
+.doc th,.doc th *,.doc td,.doc td *{text-transform:none!important;letter-spacing:normal!important;color:var(--txt)!important}
+.doc th{font-size:13px!important;font-weight:400!important}.doc th strong{font-size:14px!important;font-weight:800!important}.doc td{font-size:13px!important}
+
+/* couleurs des pages Bugs et IA */
+.doc section{margin:16px 0;padding:2px 16px 12px;border:1px solid color-mix(in srgb,var(--s) 35%,transparent);border-left:5px solid var(--s);border-radius:12px;background:color-mix(in srgb,var(--s) 7%,transparent)}
+.doc section h1{color:var(--s)!important;margin-top:12px;scroll-margin-top:110px}
+.doc h3{scroll-margin-top:110px;border-bottom:2px solid color-mix(in srgb,var(--s,var(--ac)) 55%,transparent);padding-bottom:3px}
+.doc section th{background:color-mix(in srgb,var(--s) 24%,transparent)!important}
+.doc section td,.doc section th{border-color:color-mix(in srgb,var(--s) 30%,transparent)!important}
+.doc.bugs li::marker{color:var(--s);font-size:1.2em}.doc.bugs li{margin:4px 0}
+.doc .chips{display:flex;flex-wrap:wrap;gap:8px}
+.doc .chips a{padding:4px 12px;border-radius:99px;border:1px solid var(--s);background:color-mix(in srgb,var(--s) 18%,transparent);color:var(--txt);font-weight:700;text-decoration:none;font-size:12.5px}
+.doc .sc,.doc .yn{display:inline-block;padding:0 7px;border-radius:7px;font-weight:800}
+.doc .sc.up,.doc .yn.oui{background:#1f9d5c!important;color:#fff!important}
+.doc .sc.down,.doc .yn.non{background:#d93a4a!important;color:#fff!important}
+.doc .pc{color:#d98200!important;font-weight:700}
+.doc td strong .sc,.doc th strong .sc{color:#fff!important}

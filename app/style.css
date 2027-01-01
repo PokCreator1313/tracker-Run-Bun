@@ -96,3 +96,11 @@ table.adv td.tot { font-size: 20px; font-weight: 800; }
 /* Cimetière et sauvegarde */
 .card.grave { filter: saturate(.75); }
 .card.grave .gs { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+
+.doc{max-width:900px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 24px;font-size:14px;line-height:1.55;overflow-x:auto}
+.doc h1{font-size:20px;color:var(--ac);margin:22px 0 8px}.doc h3{font-size:15px;margin:18px 0 6px}
+.doc table{border-collapse:collapse;margin:8px 0;width:100%}.doc th,.doc td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}.doc th p,.doc td p{margin:2px 0}
+.doc blockquote{margin:4px 0 4px 10px;padding-left:10px;border-left:2px solid var(--line)}
+.doc img{max-width:100%;height:auto}.doc a{color:var(--ac)}
+.doc th{text-transform:none;letter-spacing:normal;color:var(--txt);font-size:13px;white-space:normal;position:static;background:none}
+.doc td{color:var(--txt);white-space:normal}.doc table{table-layout:auto;word-break:break-word}.doc th strong{font-size:14px}
