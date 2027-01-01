@@ -52,13 +52,13 @@ function compute() {
     if (e.type === 'catch') Object.assign(get(e.pid), { species: e.species, nick: e.nick, location: e.location, from: log.length });
     if (e.type === 'evolve') Object.assign(get(e.pid), { species: e.to });
     if (e.type === 'trade') { const o = mons.get(e.old_pid); mons.delete(e.old_pid); Object.assign(get(e.pid), o || {}, { pid: e.pid, species: e.species, nick: e.nick }); }
-    if (e.type === 'battle') { const f = { boss: isBossTeam(e.team), in: new Set(), lead: new Set(), ko: new Map() }; fights.set(e.bid, f); current.set(e.opp, f); log.push(f); }
+    if (e.type === 'battle') { const f = { team: e.team || [], boss: isBossTeam(e.team), in: new Set(), lead: new Set(), ko: new Map() }; fights.set(e.bid, f); current.set(e.opp, f); log.push(f); }
     if (e.type === 'appear') {
       const m = get(e.pid), f = fights.get(e.bid);
       m.ent++; m.fights.add(e.bid);
       if (f) { if (e.lead ?? !f.in.size) f.lead.add(e.pid); f.in.add(e.pid); if (f.boss) { m.bossEnt++; m.bossFights.add(e.bid); } }
     }
-    if (e.type === 'kill' && !seen.has(e.key)) { seen.add(e.key); const f = current.get(e.trainer); kills.push({ ...e, boss: f ? f.boss : isBossKill(e) }); get(e.pid); if (f) f.ko.set(e.pid, (f.ko.get(e.pid) || 0) + 1); }
+    if (e.type === 'kill' && !seen.has(e.key)) { seen.add(e.key); const f = current.get(e.trainer); kills.push({ ...e, team: f?.team, boss: f ? f.boss : isBossKill(e) }); get(e.pid); if (f) f.ko.set(e.pid, (f.ko.get(e.pid) || 0) + 1); }
     if (e.type === 'death') Object.assign(get(e.pid), { dead: (kills.length && kills.at(-1).enemy) || 'En combat', to: log.length });
   }
   for (const m of hidden ? [] : live.mons) { const x = get(m.pid); Object.assign(x, m); x.present = true; if (m.where === 'party' && m.hp === 0 && !x.dead) x.dead = 'K.O.'; }
@@ -87,16 +87,36 @@ function number(list) {
   for (const m of list) { const n = slotOf(m)?.n; m.num = n && !used.has(n) ? n : ++extra; used.add(m.num); }
 }
 const short = n => norm(n.replace(/\[.*?\]/g, ''));
+const sameMon = (a, b) => a.startsWith(b) || b.startsWith(a); // « Indeedee » et « Indeedee-Female »
+// Part de l'équipe affrontée qui se retrouve chez ce dresseur (0 à 1)
+function teamScore(t, team) {
+  const left = team.map(norm);
+  const hit = t.mons.filter(x => { const i = left.findIndex(y => sameMon(norm(x.split(' Lv.')[0]), y)); if (i >= 0) left.splice(i, 1); return i >= 0; }).length;
+  return hit / Math.max(t.mons.length, team.length, 1);
+}
+// La ligne du tableau d'un KO : d'abord par l'équipe affrontée (un sbire s'appelle juste « Grunt » en jeu, et un duo
+// ne donne qu'un des deux noms), sinon par le nom du dresseur.
+function findRow(cells, k) {
+  const [who, foe] = (k.enemy || '').split("'s "), split = cells[k.split - 1];
+  if (!foe || !split) return;
+  const free = c => c.left.some(x => sameMon(x, norm(foe)));
+  const named = c => c.t.name.split('&').some(n => short(n).endsWith(norm(who)));
+  if (k.team?.length) for (const rows of [split, cells.flat()]) {
+    const best = rows.filter(free).map(c => ({ c, s: teamScore(c.t, k.team) + (named(c) ? .01 : 0) })).sort((a, b) => b.s - a.s)[0];
+    if (best && best.s >= .75) return best.c;
+  }
+  return split.find(c => free(c) && named(c));
+}
 function fillCells(list, kills, hidden) {
   const manual = hidden ? {} : store('cell.' + live.run) || {}, byPid = new Map(list.map(m => [m.pid, m])), byNum = new Map(list.map(m => [m.num, m]));
   const cells = D.splits.map(s => s.trainers.map(t => ({ t, auto: [], left: t.mons.map(x => norm(x.split(' Lv.')[0])), values: [] })));
   const loose = D.splits.map(() => new Map()); // KO dont le dresseur n'a pas été reconnu
   const looseBoss = new Map(), typedBoss = new Map();
   for (const k of kills) {
-    const m = byPid.get(k.pid), [who, foe] = (k.enemy || '').split("'s "), split = cells[k.split - 1];
-    if (!m || !split) continue;
-    const c = foe && split.find(c => short(c.t.name).endsWith(norm(who)) && c.left.some(x => x.startsWith(norm(foe))));
-    if (c) { c.left.splice(c.left.findIndex(x => x.startsWith(norm(foe))), 1); c.auto.push(m.num); }
+    const m = byPid.get(k.pid), foe = (k.enemy || '').split("'s ")[1];
+    if (!m || !cells[k.split - 1]) continue;
+    const c = findRow(cells, k);
+    if (c) { c.left.splice(c.left.findIndex(x => sameMon(x, norm(foe))), 1); c.auto.push(m.num); }
     else { loose[k.split - 1].set(m.pid, (loose[k.split - 1].get(m.pid) || 0) + 1); if (k.boss) looseBoss.set(m.pid, (looseBoss.get(m.pid) || 0) + 1); }
   }
   cells.forEach((split, i) => {
