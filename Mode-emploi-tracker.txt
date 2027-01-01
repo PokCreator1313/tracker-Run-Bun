@@ -30,6 +30,8 @@ Laisse mGBA ouvert pendant que tu joues.
 - Apparitions : qui est le plus souvent venu sur le terrain
 - Boss : KO et apparitions contre les boss
 - Stats avancées : participation, lead, part des KO, cimetière
+- Cimetière : contre qui, où et quand chaque Pokémon est mort, avec ses KO
+- Boutons Sauvegarder / Restaurer (en haut) : à utiliser avant de changer de dossier ou d'ordinateur
 - Badges et split en cours
 La page se met à jour après chaque combat (pas pendant).
 

@@ -58,8 +58,14 @@ local function prune(pt)
   end
 end
 
+local battle -- créé plus bas
 local function emit(ev)
   if not run then return false end
+  -- pour le cimetière : mort face à un dresseur (lequel) ou face à un Pokémon sauvage
+  if ev.type == "death" and battle then
+    ev.wild = not battle.trainer
+    if battle.trainer then ev.opp = tostring(battle.opponent) end
+  end
   ev.playTime = play_time
   events[#events + 1] = J.encode(ev)
   save_history()
@@ -67,7 +73,7 @@ local function emit(ev)
   return true
 end
 
-local battle = Battle.new(emu, emit, function() end)
+battle = Battle.new(emu, emit, function() end)
 local mons = Mons.new(emu, emit, function() end)
 package.loaded.entries = nil
 local entries = dofile(dir .. "entries.lua").new(emu, emit)

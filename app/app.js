@@ -49,6 +49,25 @@ function isBossKill(k) {
   return !!foe && !!split && norm(who) !== 'grunt' && split.trainers.some(t => /\[Boss\]|^Elite Four/.test(t.name) && short(t.name).endsWith(norm(who)) && t.mons.some(x => norm(x).startsWith(norm(foe))));
 }
 
+// La ligne du sheet d'un dresseur affronté : par son équipe, sinon le rival, sinon son nom
+function trainerRow(f) {
+  const rows = D.splits.flatMap(s => s.trainers);
+  const best = rows.map(t => ({ t, s: teamScore(t, f.team) })).sort((a, b) => b.s - a.s)[0];
+  if (best && best.s >= .75) return best.t;
+  return rows.find(t => t.name.split('&').some(n => short(n).endsWith(norm(f.who || ''))));
+}
+const CAUSE = { attack: 'Attaque adverse', status: 'Poison ou brûlure', 'friendly fire': 'Tir allié', 'self inflicted': 'Recul ou auto-dégâts' };
+function deathInfo(e, log) {
+  // anciennes morts sans indication : le dernier combat de dresseur où il est venu, s'il date de moins de 10 minutes
+  const last = [...log].reverse().find(f => e.opp ? f.opp === e.opp : f.in.has(e.pid));
+  const f = e.wild ? null : e.opp ? last : last && last === log.at(-1) && e.playTime - last.time < 600 ? last : null;
+  const row = f && trainerRow(f);
+  return {
+    foe: row ? row.name : f ? f.who : e.wild ? 'Pokémon sauvage' : 'Combat non identifié',
+    place: row?.route || '', cause: CAUSE[e.killedBy] || '', time: e.playTime,
+  };
+}
+
 function compute() {
   const mons = new Map(), kills = [], seen = new Set(), fights = new Map(), current = new Map(), log = []; // log : les combats de dresseurs, dans l'ordre
   const get = pid => mons.get(pid) || mons.set(pid, { pid, kc: Array(9).fill(0), total: 0, dead: null, ent: 0, fights: new Set(), bossEnt: 0, bossFights: new Set(), bk: 0 }).get(pid);
@@ -57,14 +76,17 @@ function compute() {
     if (e.type === 'catch') Object.assign(get(e.pid), { species: e.species, nick: e.nick, location: e.location, from: log.length });
     if (e.type === 'evolve') Object.assign(get(e.pid), { species: e.to });
     if (e.type === 'trade') { const o = mons.get(e.old_pid); mons.delete(e.old_pid); Object.assign(get(e.pid), o || {}, { pid: e.pid, species: e.species, nick: e.nick }); }
-    if (e.type === 'battle') { const f = { team: e.team || [], boss: isBossTeam(e.team) || (RIVAL.test(e.trainer) && e.team?.length === 6), in: new Set(), lead: new Set(), ko: new Map() }; fights.set(e.bid, f); current.set(e.opp, f); log.push(f); }
+    if (e.type === 'battle') { const f = { opp: e.opp, who: e.trainer, time: e.playTime, team: e.team || [], boss: isBossTeam(e.team) || (RIVAL.test(e.trainer) && e.team?.length === 6), in: new Set(), lead: new Set(), ko: new Map() }; fights.set(e.bid, f); current.set(e.opp, f); log.push(f); }
     if (e.type === 'appear') {
       const m = get(e.pid), f = fights.get(e.bid);
       m.ent++; m.fights.add(e.bid);
       if (f) { if (e.lead ?? !f.in.size) f.lead.add(e.pid); f.in.add(e.pid); if (f.boss) { m.bossEnt++; m.bossFights.add(e.bid); } }
     }
     if (e.type === 'kill' && !seen.has(e.key)) { seen.add(e.key); const f = current.get(e.trainer); kills.push({ ...e, team: f?.team, boss: f ? f.boss : isBossKill(e) }); get(e.pid); if (f) f.ko.set(e.pid, (f.ko.get(e.pid) || 0) + 1); }
-    if (e.type === 'death') Object.assign(get(e.pid), { dead: (kills.length && kills.at(-1).enemy) || 'En combat', to: log.length });
+    if (e.type === 'death') {
+      const g = deathInfo(e, log);
+      Object.assign(get(e.pid), { dead: g.foe, grave: g, to: log.length });
+    }
   }
   for (const m of hidden ? [] : live.mons) { const x = get(m.pid); Object.assign(x, m); x.present = true; if (m.where === 'party' && m.hp === 0 && !x.dead) x.dead = 'K.O.'; }
   // le jeu écrit « Mt. Chimney », le sheet « Mount Chimney »
@@ -208,6 +230,18 @@ const views = {
     return (podium || '<p class="mut">Le podium apparaîtra au premier KO.</p>') +
       `<p class="mut">Split en cours : <b>${next.name}</b></p>` + '<h2>Classement complet</h2>' +
       table(['Rang','Pokémon','Surnom','Total', ...SPLITS, '% des KO'], top.map(m => `<tr class="${m.dead ? 'dead' : ''}"><td>${rank(m)}</td><td>${sprite(m.species)} ${esc(m.species)}</td><td>${esc(m.nick)}</td><td><b>${m.total}</b></td>${m.kc.map(k => `<td>${k}</td>`).join('')}<td>${pct(m)}</td></tr>`));
+  },
+  'Cimetière'(S) {
+    const dead = S.mons.filter(m => m.dead).sort((a, b) => (a.grave?.time ?? Infinity) - (b.grave?.time ?? Infinity));
+    if (!dead.length) return '<p class="mut">Aucun mort pour l\'instant.</p>';
+    const line = (k, v) => v ? `<div><span class="mut">${k} :</span> ${esc(v)}</div>` : '';
+    const clock = t => t == null ? '' : `${Math.floor(t / 3600)} h ${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
+    return `<h2>${dead.length} Pokémon tombé${dead.length > 1 ? 's' : ''}</h2><div class="cards">` + dead.map(m => {
+      const g = m.grave || {};
+      return `<div class="card poke grave" style="--c:${tc(m.species)}">${sprite(m.species)} <b>${esc(m.nick || m.species)}</b> <span class="mut">${esc(m.species)}${m.level ? ' · N.' + m.level : ''}</span>` +
+        line('Contre', g.foe || (m.dead === 'K.O.' ? '' : m.dead)) + line('Lieu', g.place) + line('Cause', g.cause) + line('Temps de jeu', clock(g.time)) + line('Capturé', m.location) +
+        `<div class="gs"><b>${m.total}</b> KO · <b>${m.bk}</b> contre les boss · <b>${m.ent}</b> entrée${m.ent > 1 ? 's' : ''}</div></div>`;
+    }).join('') + '</div>';
   },
   'Stats avancées'(S) {
     const log = S.log || [], alive = S.mons.filter(m => !m.dead).sort((a, b) => b.total - a.total), dead = S.mons.filter(m => m.dead).sort((a, b) => b.total - a.total);
@@ -369,6 +403,35 @@ applyTheme(['noir', 'pokedex', 'gba'].includes(store('theme')) ? store('theme') 
 themeSel.addEventListener('change', () => { store('theme', themeSel.value); applyTheme(themeSel.value); });
 resetBtn.id = 'reset';
 document.querySelector('header').append(themeSel, resetBtn);
+
+/* ---- sauvegarde du tracker (cases remplies à la main, archive, historique) ---- */
+const download = (name, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+const saveBtn = document.createElement('button'), loadBtn = document.createElement('button'), fileIn = document.createElement('input');
+saveBtn.id = 'save'; saveBtn.textContent = 'Sauvegarder'; loadBtn.id = 'load'; loadBtn.textContent = 'Restaurer';
+fileIn.type = 'file'; fileIn.accept = '.json'; fileIn.hidden = true; fileIn.id = 'backup';
+resetBtn.before(saveBtn, loadBtn, fileIn);
+saveBtn.addEventListener('click', () => {
+  const keys = {};
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('rnb.')) keys[k] = localStorage.getItem(k); } catch { }
+  download(`rnb-sauvegarde-${new Date().toLocaleDateString('sv')}.json`, JSON.stringify({ app: 'rnb', keys }));
+});
+loadBtn.addEventListener('click', () => fileIn.click());
+fileIn.addEventListener('change', async () => {
+  const file = fileIn.files[0]; fileIn.value = '';
+  if (!file) return;
+  let data, last;
+  try { data = JSON.parse(await file.text()); if (data.app !== 'rnb') throw 0; last = JSON.parse(data.keys['rnb.last'] || 'null'); }
+  catch { alert('Ce fichier n\'est pas une sauvegarde du tracker.'); return; }
+  if (!confirm('Restaurer cette sauvegarde ? Elle remplace les cases et réglages actuels du tracker. Ta partie n\'est pas touchée.')) return;
+  try { for (const [k, v] of Object.entries(data.keys)) if (k.startsWith('rnb.')) localStorage.setItem(k, v); }
+  catch { alert('Le navigateur a refusé d\'enregistrer la sauvegarde.'); return; }
+  if (last?.run && last.events?.length) {
+    const name = `history-${last.run}.jsonl`;
+    download(name, last.events.map(e => JSON.stringify(e)).join('\n') + '\n');
+    alert(`Sauvegarde restaurée.\n\nSur un nouvel ordinateur ou un nouveau dossier : place le fichier ${name} (téléchargé à l'instant) dans rnb/app/, puis recharge live.lua dans mGBA.`);
+  }
+  live = last || live; render();
+});
 resetBtn.addEventListener('click', () => {
   if (!live.run) return;
   if (store('hidden') === live.run) store('hidden', null);
