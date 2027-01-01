@@ -5224,12 +5224,6 @@ renderAll();
     for (let i = from; i < TRAINERS.length && out.length < n; i++) if (!beaten.has(i) && !optional(i) && !wrongRival(i)) out.push(i);
     return out;
   }
-  // combats passés sans les faire : pas encore battus, avant le plus avancé déjà battu
-  function skipped() {
-    const out = [], last = beaten.size ? Math.max(...beaten) : 0;
-    for (let i = 0; i < last; i++) if (!beaten.has(i) && !optional(i) && !wrongRival(i)) out.push(i);
-    return out.slice(-6);
-  }
   function beatenFrom(data) {
     const done = new Set((data.defeated || []).map(d => String(d.id))), used = new Set();
     const has = (t, name) => (" " + t.name.toLowerCase().replace(/\[.*?\]/g, "") + " ").includes(" " + name.toLowerCase().trim() + " ");
@@ -5264,8 +5258,7 @@ renderAll();
     const short = i => TRAINERS[i].name.replace(/\[.*?\]/g, "").trim();
     bar.innerHTML = `<label>Your starter <select id="rnb-starter"><option value="">${liveStarter ? "Auto (" + liveStarter + ")" : "Auto"}</option>${Object.keys(LINES).map(s => `<option ${s === choice ? "selected" : ""}>${s}</option>`).join("")}</select></label>` +
       (live ? `<button type="button" data-go="${nextFights(1)[0] ?? 0}">Back to my progress</button>
-        <div class="others"><span>Next unbeaten:</span>${nextFights(5).map(i => `<button type="button" data-go="${i}">${short(i)}</button>`).join("")}</div>` +
-        (skipped().length ? `<div class="others"><span>Skipped:</span>${skipped().map(i => `<button type="button" data-go="${i}">${short(i)}</button>`).join("")}</div>` : "") : "");
+        <div class="others"><span>Next unbeaten:</span>${nextFights(5).map(i => `<button type="button" data-go="${i}">${short(i)}</button>`).join("")}</div>` : "");
   }
   document.addEventListener("click", e => { const b = e.target.closest("#rnb-bar [data-go]"); if (b) selectTrainerByIdx(+b.dataset.go); });
   document.addEventListener("change", e => {
