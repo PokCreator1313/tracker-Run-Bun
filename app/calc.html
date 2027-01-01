@@ -5767,8 +5767,10 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
 (function(){
   const norm = s => (s||"").toLowerCase().replace(/[^a-z]/g,"");
   const en = fr => Object.keys(SPECIES_EN_FR).find(k => SPECIES_EN_FR[k] === fr) || fr;
-  function megaFor(base) {
-    const item = norm(enItem(state.attacker.item));
+  const isMegaName = n => /^Méga-|-Mega(-[XY])?$/.test(n);
+  const baseOf = n => isMegaName(n) ? n.replace(/^Méga-|-Mega(-[XY])?$|-[XY]$/g, "") : n;
+  function megaFor(base, held) {
+    const item = norm(enItem(held));
     return Object.keys(CALC_SPECIES).find(n => {
       const m = n.match(/^Méga-(.+?)(?:-([XY]))?$/) || n.match(/^(.+?)-Mega(?:-([XY]))?$/);
       return m && m[1] === base && /ite[xy]?$/.test(item) && item.startsWith(norm(en(base)).slice(0,5)) && (!m[2] || item.endsWith(m[2].toLowerCase()));
@@ -5777,16 +5779,51 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
   const orig = renderAttackerForm;
   renderAttackerForm = function () {
     orig();
-    const sp = state.attacker.species, isMega = /^Méga-|-Mega(-[XY])?$/.test(sp);
-    const base = isMega ? sp.replace(/^Méga-|-Mega(-[XY])?$|-[XY]$/g,"") : sp;
-    const mega = megaFor(base); if (!mega) return;
+    const sp = state.attacker.species, isMega = isMegaName(sp);
+    const base = baseOf(sp);
+    const mega = megaFor(base, state.attacker.item); if (!mega) return;
     const b = document.createElement("button"); b.type = "button"; b.id = "mega-btn";
     b.className = isMega ? "on" : ""; b.textContent = isMega ? "Mega ON" : "Mega";
     b.onclick = () => { state.attacker.species = isMega ? base : mega; const full = findRosterFullMon(base); state.attacker.ability = isMega ? (full && full.ability && findAbilityKeyLoose(full.ability)) || "" : abilityFrNameById(CALC_SPECIES[mega].abilities[0]); state.attacker.currentHp = null;
       renderAttackerForm(); updateAllSlotBadges(); renderResult(); };
     document.getElementById("attacker-form").prepend(b);
   };
-  renderAttackerForm();
+  // Box et équipe : un Pokémon qui tient sa Méga-Gemme a deux cases, la normale puis la Méga
+  function megaTile(tile) {
+    const name = tile.dataset.name, c = buildRosterCandidateMon(name);
+    const mega = c.mon && megaFor(c.resolved, c.mon.item);
+    if (!mega) return;
+    c.mon.species = mega; c.mon.ability = abilityFrNameById(CALC_SPECIES[mega].abilities[0]);
+    const st = computeMonMatchupStyle(name, mega, c.mon, c.moves, getDefenderMatchupContext());
+    const t = tile.cloneNode(true), img = t.querySelector("img");
+    t.dataset.mega = "1"; t.title = ["Mega", ...st.titleParts.slice(1)].join(" — ");
+    t.style.cssText = `${st.borderColor ? `border-color:${st.borderColor};` : ""}${st.bg ? `background:${st.bg};` : ""}`;
+    t.classList.toggle("active", state.attacker.species === mega);
+    if (img) img.src = getSpeciesSpriteUrl(mega);
+    const x = t.querySelector(".calc-pill-remove"); if (x) x.remove();
+    tile.after(t);
+  }
+  const grid = renderMyBoxGrid;
+  renderMyBoxGrid = function () { grid(); document.querySelectorAll("#calc-my-box .calc-box-tile").forEach(megaTile); };
+  const pills = renderMyTeamPills;
+  renderMyTeamPills = function () { pills(); document.querySelectorAll("#calc-my-team .calc-trainer-pill").forEach(megaTile); };
+  let clicked = null;
+  document.addEventListener("click", e => {
+    const t = e.target.closest("#calc-my-box .calc-box-tile, #calc-my-team .calc-trainer-pill");
+    clicked = t && !e.target.closest(".calc-pill-remove") ? (t.dataset.mega ? "mega" : "base") : null;
+    setTimeout(() => { clicked = null; });
+  }, true);
+  const apply = applyAttackerSpecies;
+  applyAttackerSpecies = function (name) {
+    const wasMega = isMegaName(state.attacker.species) && baseOf(state.attacker.species) === findSpeciesByLooseName(baseOf(name));
+    const want = clicked ? clicked === "mega" : wasMega || isMegaName(name);
+    apply(findRosterFullMon(name) ? name : baseOf(name));
+    const mega = want && megaFor(state.attacker.species, state.attacker.item);
+    if (!mega) return;
+    state.attacker.species = mega; state.attacker.ability = abilityFrNameById(CALC_SPECIES[mega].abilities[0]);
+    renderAttackerForm(); updateAllSlotBadges(); renderResult();
+  };
+  renderResult();
 })();
 
 </script>
