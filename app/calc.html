@@ -5640,6 +5640,10 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     return false;
   }
 
+  // "votre Pokémon peut KO l'IA" : ne compte pas si Fermeté ou Ceinture Force la sauvent
+  const koFirst = c => c.dead && !(c.aiHp >= 1 && (c.aiAb === "STURDY" || /sash|ceinture force/i.test(c.ai.item || "")));
+  const CONTRARY_MOVES = ["Overheat", "Leaf Storm", "Superpower"];
+
   // score d'une capacité pour un tirage ; best = capacité aux dégâts maximaux
   function score(m, c, best, notes, rolled) {
     const n = m.name, x = () => chance(.8) ? 6 : 8;
@@ -5681,8 +5685,15 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
         if (opt.aiLast && !opt.meLast) s = -20;
         else if (opt.aiLast && opt.meLast) s -= 1;
       }
+      // Contestation : ces attaques qui ne sont ni la plus forte ni un KO comptent comme un boost
+      if (!best && !ko && c.aiAb === "CONTRARY" && CONTRARY_MOVES.includes(n)) {
+        const def = n === "Superpower" && c.physical && !c.special, idle = c.me.status === "slp" || c.me.status === "frz";
+        s = 6 + (idle ? (def ? (chance(.95) ? 2 : 0) : 3) : 0);
+      }
       return pct(s);
     }
+    // Poing Boost / Rayon Chargé sont des attaques : sans effet sur un type immunisé
+    if (OFF.has(n) && m.r && m.r.immune) return -20;
     const mySide = sides[0], st = c.me.status;
     const boost = () => (c.dead ? -20 : 0);
     if (n === "Stealth Rock" || n === "Spikes" || n === "Toxic Spikes") {
@@ -5710,14 +5721,17 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     if (n === "Will-O-Wisp") return st ? -20 : 6 + (chance(.37) ? (c.physical ? 1 : 0) + (c.theirs.some(m => m.name === "Hex") ? 1 : 0) : 0);
     if (n === "Toxic" || n === "Poison Powder" || n === "Poison Gas") return st ? -20 : 6;
     if (["Agility", "Rock Polish", "Autotomize"].includes(n)) return c.faster ? -20 : 7;
-    if (OFF.has(n) || DEF.has(n)) {
-      if (c.dead && c.aiAb !== "STURDY") return -20;
-      if (c.myAb === "UNAWARE" && !["Bulk Up", "Swords Dance", "Howl"].includes(n)) return -20;
+    if ((OFF.has(n) || DEF.has(n) || n === "Stuff Cheeks") && !(n === "Curse" && c.types(c.ai).includes("Spectre"))) {
+      if (koFirst(c)) return -20;
+      if (c.myAb === "UNAWARE" && !["Power-Up Punch", "Swords Dance", "Howl"].includes(n)) return -20;
+      // boosts sans règle propre : score de base seulement
+      if (["Power-Up Punch", "Charge Beam", "Growth", "Stuff Cheeks"].includes(n)) return 6;
       let def = DEF.has(n);
       if (["Coil", "Bulk Up", "No Retreat", "Curse"].includes(n)) def = c.physical && !c.special;
       if (["Calm Mind", "Quiver Dance"].includes(n)) def = c.special && !c.physical;
-      const idle = st === "slp" || st === "frz";
+      const idle = st === "slp" || st === "frz", g = c.ai.stages || {};
       let s = 6 + (idle ? (def ? (chance(.95) ? 2 : 0) : 3) : 0);
+      if ((n === "Cosmic Power" || n === "Stockpile") && ((g.def || 0) < 2 || (g.spd || 0) < 2)) s += 2;
       if (!c.faster && c.twoHit) s -= 5;
       return s;
     }
@@ -5763,7 +5777,8 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
       return s;
     }
     if (n === "Shell Smash") {
-      if ((c.ai.boosts || {}).atk >= 1 || (c.ai.boosts || {}).spa >= 1) return -20;
+      const g = c.ai.stages || {};
+      if (koFirst(c) || c.myAb === "UNAWARE" || g.atk >= 1 || g.spa >= 1) return -20;
       const idle = st === "slp" || st === "frz";
       // après Exuviation les défenses baissent d'un cran : dégâts reçus x1,5 (sauf Herbe Blanche si l'IA est plus rapide)
       const k = c.faster && /white herb|herbe blanche/i.test(c.ai.item || "") ? 1 : 1.5;
@@ -5785,7 +5800,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     }
     if (n === "Baton Pass") {
       if (opt.aiLast) return -20;
-      return sides[1].sub || Object.values(c.ai.boosts || {}).some(v => v > 0) ? 14 : 0;
+      return sides[1].sub || Object.values(c.ai.stages || {}).some(v => v > 0) ? 14 : 0;
     }
     notes.add(n + ": generic score (+6)");
     return 6;
