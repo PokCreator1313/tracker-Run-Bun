@@ -5604,16 +5604,29 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
 
   // Éructation : impossible tant que la baie n'est pas mangée (champ Item vidé = baie mangée)
   const noBelch = (m, c) => m.name === "Belch" && /berry|baie/i.test(c.ai.item || "");
-  // statut sans effet sur notre Pokémon (type ou talent) : l'IA considère la capacité inutile
+  // statut sans effet sur notre Pokémon (type, talent ou champ) : l'IA considère la capacité inutile
+  const AT_FOE = list("Thunder Wave|Stun Spore|Glare|Sleep Powder|Spore|Hypnosis|Sing|Grass Whistle|Lovely Kiss|Dark Void|Yawn|Will-O-Wisp|Toxic|Poison Powder|Poison Gas|Leech Seed|Taunt|Encore|Confuse Ray|Supersonic|Sweet Kiss|Teeter Dance|Swagger|Flatter|Attract|Screech|Metal Sound|Scary Face|Fake Tears|Feather Dance|Leer|Sand Attack|Roar|Whirlwind|Mean Look|Block|Trick|Switcheroo|Disable|Soak");
+  const POWDER = list("Stun Spore|Sleep Powder|Spore|Poison Powder");
+  const SOUNDS = list("Sing|Grass Whistle|Supersonic|Screech|Metal Sound|Roar");
   function immune(n, c) {
     const t = c.types(c.me), is = (...x) => x.some(v => t.includes(v));
-    const ab = (...x) => c.aiAb !== "MOLD_BREAKER" && x.includes(c.myAb);
-    const powder = () => is("Plante") || ab("OVERCOAT");
-    if (PARA.has(n)) return is("Electrik") || ab("LIMBER") || (n === "Thunder Wave" && (is("Sol") || ab("VOLT_ABSORB", "LIGHTNING_ROD", "MOTOR_DRIVE"))) || (n === "Stun Spore" && powder());
-    if (SLEEP.has(n)) return ab("INSOMNIA", "VITAL_SPIRIT", "COMATOSE") || ((n === "Spore" || n === "Sleep Powder") && powder());
-    if (n === "Will-O-Wisp") return is("Feu") || ab("WATER_VEIL", "WATER_BUBBLE", "FLASH_FIRE");
-    if (n === "Toxic" || n === "Poison Powder" || n === "Poison Gas") return is("Acier", "Poison") || ab("IMMUNITY") || (n === "Poison Powder" && powder());
-    return false;
+    const breaks = ["MOLD_BREAKER", "TERAVOLT", "TURBOBLAZE"].includes(c.aiAb);
+    const ab = (...x) => !breaks && x.includes(c.myAb);
+    const f = state.field, grounded = !is("Vol") && !ab("LEVITATE");
+    if (AT_FOE.has(n)) {
+      if (ab("GOOD_AS_GOLD") || (c.aiAb === "PRANKSTER" && is("Tenebres"))) return true;
+      if (SOUNDS.has(n) && ab("SOUNDPROOF")) return true;
+      if (POWDER.has(n) && (is("Plante") || ab("OVERCOAT") || /safety goggles|lunettes filtre/i.test(c.me.item || ""))) return true;
+      if ((POWDER.has(n) || n === "Leech Seed" || n === "Grass Whistle") && ab("SAP_SIPPER")) return true;
+    }
+    const para = PARA.has(n), sleep = SLEEP.has(n), burn = n === "Will-O-Wisp", poison = ["Toxic", "Poison Powder", "Poison Gas"].includes(n);
+    if (!para && !sleep && !burn && !poison) return false;
+    if (f.terrain === "brumeux" && grounded) return true;
+    if (ab("PURIFYING_SALT", "COMATOSE") || (ab("LEAF_GUARD") && f.weather === "soleil")) return true;
+    if (para) return is("Electrik") || ab("LIMBER") || (n === "Thunder Wave" && (is("Sol") || ab("VOLT_ABSORB", "LIGHTNING_ROD", "MOTOR_DRIVE")));
+    if (sleep) return ab("INSOMNIA", "VITAL_SPIRIT", "SWEET_VEIL") || (f.terrain === "electrik" && grounded);
+    if (burn) return is("Feu") || ab("WATER_VEIL", "WATER_BUBBLE", "FLASH_FIRE", "THERMAL_EXCHANGE");
+    return (c.aiAb !== "CORROSION" && is("Acier", "Poison")) || ab("IMMUNITY", "PASTEL_VEIL");
   }
 
   // capacité qui échouerait dans la situation actuelle : l'IA ne la choisit pas
@@ -5657,7 +5670,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
   // score d'une capacité pour un tirage ; best = capacité aux dégâts maximaux
   function score(m, c, best, notes, rolled) {
     const n = m.name, x = () => chance(.8) ? 6 : 8;
-    if (unusable(m, c) || immune(n, c)) return -20;
+    if (unusable(m, c) || (m.status && immune(n, c))) return -20;
     if (n === "Counter" || n === "Mirror Coat") {
       const cat = n === "Counter" ? "Physique" : "Spéciale";
       const immune = c.types(c.me).includes(n === "Counter" ? "Spectre" : "Tenebres");
