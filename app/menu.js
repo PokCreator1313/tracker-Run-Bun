@@ -91,7 +91,7 @@
     [['Vito (Route Victoire)', 95], ['Maître Marc', 99]],
   ];
   const beaten = (S, i, j) => !S.cells[i][j].left.length || S.cells[i][j].values.every(v => v.v !== '');
-  const card = m => `<div class="mon-card${m.where === 'party' ? ' party' : ''}" style="--c:${tc(m.species)}">${sprite(m.species)}<div><b>${esc(m.nick || m.species)}</b><span>${esc(m.species)}${m.level ? ' · N.' + m.level : ''}</span></div></div>`;
+  const card = m => `<div class="mon-card${m.where === 'party' ? ' party' : ''}" style="--c:${tc(m.species)}"><span class="avec">${sprite(m.species)}${m.where === "party" ? tenu(m.item) : ""}</span><div><b>${esc(m.nick || m.species)}</b><span>${esc(m.species)}${m.level ? ' · N.' + m.level : ''}</span></div></div>`;
 
   views['Accueil'] = S => {
     const i = Math.min(S.hidden ? 0 : live.badges || 0, D.splits.length - 1), split = D.splits[i];

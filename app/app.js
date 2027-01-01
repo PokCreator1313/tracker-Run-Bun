@@ -30,7 +30,7 @@ function hero(S) {
   const stat = (v, l, c) => `<div class="stat" style="--c:${c}"><b>${v}</b><span>${l}</span></div>`;
   return `<div class="progress"><span class="lbl">Split ${SPLITS[n]}</span><div class="badges">${SPLITS.slice(0, 8).map((x, i) => `<i class="${i < n ? 'got' : i === n ? 'now' : ''}" style="--c:${TC[GYM[i]]}" title="${x}"></i>`).join('')}</div></div>
   <div class="stats">${stat(alive.length, 'vivants', '#4ade80')}${stat(S.mons.filter(m => m.dead).length, 'morts', '#f87171')}${stat(S.nKills, 'KO', '#facc15')}</div>
-  <div class="team">${[0,1,2,3,4,5].map(i => { const m = team[i]; return m ? `<div class="slot" style="--c:${tc(m.species)}">${sprite(m.species)}<b>${esc(m.nick || m.species)}</b><small>${m.level ? 'N.' + m.level : '&nbsp;'}</small>${hpBar(m)}</div>` : '<div class="slot empty"></div>'; }).join('')}</div>`;
+  <div class="team">${[0,1,2,3,4,5].map(i => { const m = team[i]; return m ? `<div class="slot" style="--c:${tc(m.species)}"><span class="avec">${sprite(m.species)}${tenu(m.item)}</span><b>${esc(m.nick || m.species)}</b><small>${m.level ? 'N.' + m.level : '&nbsp;'}</small>${hpBar(m)}</div>` : '<div class="slot empty"></div>'; }).join('')}</div>`;
 }
 
 /* ---- état calculé à partir des événements ---- */

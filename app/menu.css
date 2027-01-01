@@ -98,3 +98,6 @@ html[data-page="Rencontres"] #locs .loc.sel .head{pointer-events:none;font-size:
 .lieux button.fait small{color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px}
 .lieux button.fait small .spr{width:44px!important;height:44px!important}
 .lieux button.fait small small{display:none}
+
+/* Objet tenu, en bas à droite du Pokémon de l'équipe */
+.avec{position:relative;display:inline-block;line-height:0;flex:none}.avec img.tenu{position:absolute;right:-4px;bottom:0;width:24px;height:24px;image-rendering:pixelated;filter:drop-shadow(0 0 2px #000)}
