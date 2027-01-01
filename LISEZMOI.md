@@ -7,3 +7,5 @@ La rubrique « Calculateur » lit l'équipe et la box en direct (recharger `lua/
 
 Les fichiers de `lua/vendor/` viennent de https://github.com/btruhand/run-and-bun-mgba-tracking (sans licence publiée : usage personnel).
 Les données de référence viennent du sheet « Run & Bun Tracking Document » de Princess Autumn.
+
+Guide complet : [GUIDE.md](GUIDE.md).
