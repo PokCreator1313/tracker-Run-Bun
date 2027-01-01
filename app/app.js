@@ -25,7 +25,7 @@ const tc = n => TC[(sp(n).types || [])[0]] || '#6b6785';
 const iv = v => `<span class="iv ${v === 31 ? 'max' : v >= 25 ? 'hi' : v >= 15 ? 'mid' : 'lo'}">${v}</span>`;
 const hpBar = m => m.maxHp ? `<div class="hp"><i style="width:${100 * m.hp / m.maxHp}%;background:${m.hp / m.maxHp > .5 ? '#4ade80' : m.hp / m.maxHp > .2 ? '#facc15' : '#f87171'}"></i></div>` : '';
 function hero(S) {
-  const alive = S.mons.filter(m => !m.dead && m.present), team = alive.filter(m => m.where === 'party').slice(0, 6);
+  const alive = S.mons.filter(m => !m.dead && m.present), team = alive.filter(m => m.where === 'party').sort((a, b) => a.pos - b.pos).slice(0, 6);
   const n = Math.min(S.hidden ? 0 : live.badges || 0, 8);
   const stat = (v, l, c) => `<div class="stat" style="--c:${c}"><b>${v}</b><span>${l}</span></div>`;
   return `<div class="progress"><span class="lbl">Split ${SPLITS[n]}</span><div class="badges">${SPLITS.slice(0, 8).map((x, i) => `<i class="${i < n ? 'got' : i === n ? 'now' : ''}" style="--c:${TC[GYM[i]]}" title="${x}"></i>`).join('')}</div></div>
@@ -88,7 +88,7 @@ function compute() {
       Object.assign(get(e.pid), { dead: g.foe, grave: g, to: log.length });
     }
   }
-  for (const m of hidden ? [] : live.mons) { const x = get(m.pid); Object.assign(x, m); x.present = true; if (m.where === 'party' && m.hp === 0 && !x.dead) x.dead = 'K.O.'; }
+  for (const [pos, m] of (hidden ? [] : live.mons).entries()) { const x = get(m.pid); Object.assign(x, m); x.pos = pos; x.present = true; if (m.where === 'party' && m.hp === 0 && !x.dead) x.dead = 'K.O.'; }
   // le jeu écrit « Mt. Chimney », le sheet « Mount Chimney »
   for (const m of mons.values()) if (m.location === 'Mt. Chimney') m.location = 'Mount Chimney';
   const first = hidden ? null : live.events.find(e => e.type === 'catch');
@@ -304,7 +304,7 @@ const views = {
       return `<tr><td>${esc(x)}</td><td>${who.map(m => esc(m.nick || m.species)).join(', ')}</td></tr>`;
     });
     return `<p>Rencontres restantes : <b>${D.slots.filter(s => !got.has(s.n)).length}</b> · Vivants : <b>${alive.length}</b> · Morts : <b>${S.mons.filter(m => m.dead).length}</b></p>` +
-      '<h2>Équipe</h2>' + cards(alive.filter(m => m.where === 'party')) + '<h2>Box</h2>' + cards(alive.filter(m => m.where === 'box')) +
+      '<h2>Équipe</h2>' + cards(alive.filter(m => m.where === 'party').sort((a, b) => a.pos - b.pos)) + '<h2>Box</h2>' + cards(alive.filter(m => m.where === 'box')) +
       '<h2>Types en vie</h2>' + table(['Type','#'], Object.entries(count).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<tr><td>${badge(t)}</td><td><div class="bar" style="--c:${TC[t]};width:${n * 18}px"></div> ${n}</td></tr>`)) +
       '<h2>Attaques et talents utiles (équipés actuellement)</h2>' + table(['Outil','Qui'], tools);
   },
