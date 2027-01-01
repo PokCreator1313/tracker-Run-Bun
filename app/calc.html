@@ -760,6 +760,12 @@ body:not(.light) .mv, body:not(.light) .mv.main, body:not(.light) .pill, body:no
 body:not(.light) .pill:hover, body:not(.light) .tg span:hover { border-color:#777; }
 body:not(.light) .group { border-bottom-color:#454545; }
 
+/* Liste déroulante des attaques */
+.movedrop { position:absolute; z-index:60; max-height:260px; overflow-y:auto; background:#232323; border:1px solid #505050; border-radius:6px; font-size:13px; text-align:left; box-shadow:0 8px 20px #0009; }
+.movedrop div { padding:3px 8px; cursor:pointer; }
+.movedrop div:hover, .movedrop div.on { background:var(--sel); }
+body.light .movedrop { background:#fff; border-color:#8b90a0; }
+
 </style>
 </head>
 <body>
@@ -5304,6 +5310,57 @@ renderAll();
   }
   new MutationObserver(apply).observe(ff, { childList: true, subtree: true });
   apply();
+})();
+
+</script>
+<script>
+// Liste déroulante des attaques (comme rnbcalc.sylmar.dev) : clic sur le champ = liste complète, on tape pour filtrer.
+(() => {
+  let box = null, field = null, items = [], cur = -1;
+  const sq = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const names = () => [...document.querySelectorAll("#calc-move-list option")].map(o => o.value);
+  const close = () => { if (box) box.remove(); box = null; field = null; };
+  const mark = i => {
+    const els = box.children; if (els[cur]) els[cur].classList.remove("on");
+    cur = Math.max(0, Math.min(i, items.length - 1));
+    if (els[cur]) { els[cur].classList.add("on"); box.scrollTop = els[cur].offsetTop - box.clientHeight / 2; }
+  };
+  const fill = q => {
+    const all = names(), k = sq(q);
+    items = k ? all.filter(n => sq(n).startsWith(k)).concat(all.filter(n => !sq(n).startsWith(k) && sq(n).includes(k))) : all;
+    box.innerHTML = "";
+    for (const n of items) { const d = document.createElement("div"); d.textContent = n; box.appendChild(d); }
+    box.hidden = !items.length; cur = -1;
+  };
+  const open = t => {
+    if (field === t && box) return;
+    close(); field = t; t.removeAttribute("list"); t.setAttribute("autocomplete", "off"); t.select();
+    box = document.createElement("div"); box.className = "movedrop";
+    const row = t.parentElement; row.style.position = "relative"; row.appendChild(box);
+    box.style.left = t.offsetLeft + "px"; box.style.top = t.offsetTop + t.offsetHeight + 2 + "px"; box.style.width = Math.max(t.offsetWidth, 160) + "px";
+    box.addEventListener("mousedown", e => e.preventDefault());
+    box.addEventListener("click", e => { if (e.target !== box) pick(e.target.textContent); e.stopPropagation(); e.preventDefault(); });
+    fill(""); const i = items.indexOf(t.value); if (i >= 0) mark(i);
+  };
+  const pick = n => {
+    const t = field; close(); t.value = n;
+    t.dispatchEvent(new Event("input", { bubbles: true })); t.dispatchEvent(new Event("change", { bubbles: true }));
+    t.blur();
+  };
+  const isMove = t => t && t.classList && t.classList.contains("calc-slot-name");
+  // Le "list" est retiré avant le focus pour que le menu natif ne s'ouvre pas en double.
+  document.addEventListener("pointerdown", e => { if (isMove(e.target)) { e.target.removeAttribute("list"); if (document.activeElement === e.target) open(e.target); } }, true);
+  document.addEventListener("focusin", e => { if (isMove(e.target)) open(e.target); });
+  // le tableau de résultats du haut suit aussi les attaques non sélectionnées
+  document.addEventListener("change", e => { if (isMove(e.target)) setTimeout(renderResult, 0); });
+  document.addEventListener("focusout", e => { if (e.target === field) close(); });
+  document.addEventListener("input", e => { if (e.target === field && e.isTrusted) fill(field.value); });
+  document.addEventListener("keydown", e => {
+    if (!box || e.target !== field) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); mark(cur + (e.key === "ArrowDown" ? 1 : -1)); }
+    else if (e.key === "Enter" && items.length) { e.preventDefault(); pick(items[Math.max(cur, 0)]); }
+    else if (e.key === "Escape") close();
+  }, true);
 })();
 
 </script>
