@@ -766,6 +766,15 @@ body:not(.light) .group { border-bottom-color:#454545; }
 .movedrop div:hover, .movedrop div.on { background:var(--sel); }
 body.light .movedrop { background:#fff; border-color:#8b90a0; }
 
+/* 7 par ligne (version B choisie) */
+#calc-my-box, #box2, #trash, #calc-my-team { grid-template-columns:repeat(7, 55px); gap:8px 5px; }
+#calc-my-box > .calc-box-tile, #box2 > .calc-box-tile, #trash > .calc-box-tile, #calc-my-team .calc-trainer-pill { width:55px; height:42px; }
+#calc-my-box .calc-box-sprite, #box2 .calc-box-sprite, #trash .calc-box-sprite, #calc-my-team .calc-pill-sprite { width:60px; height:60px; }
+
+/* Note d'ordre des leads en combat double à équipe commune */
+.dbl-note { flex-basis:100%; width:100%; grid-column:1 / -1; box-sizing:border-box; margin-top:6px; padding:6px 8px; border:1px solid #6b6038; border-radius:6px; background:#2f2c1f; color:#e6d99a; font-size:12px; line-height:1.4; text-align:left; }
+body.light .dbl-note { background:#fff6cf; color:#4a3f00; }
+
 </style>
 </head>
 <body>
@@ -4808,7 +4817,8 @@ function trainerBlock(t, tIdx) {
   const names = t.name.replace(/\[.*?\]/g, "").split(" & ").map(n => n.trim());
   return names.length === 2 && split
     ? names.map((n, o) => `<div class="tgroup t${o}"><b>${n}</b>${team.map((m, i) => (m.owner || 0) === o ? pill(m, i) : "").join("")}</div>`).join("")
-    : team.map(pill).join("");
+    : team.map(pill).join("") + (duo && !split && team.length > 1
+      ? `<div class="dbl-note">★ Shared team, seen on your screen: <b>${enSpecies(team[0].species)}</b> comes out on the <b>RIGHT</b>, <b>${enSpecies(team[1].species)}</b> on the <b>LEFT</b>.</div>` : "");
 }
 renderTrainerTeam = function () {
   if (!selectedTrainer) return;
