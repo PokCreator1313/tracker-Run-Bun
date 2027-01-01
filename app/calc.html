@@ -5530,7 +5530,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
 // Probabilités de choix de l'IA en combat simple, d'après le document « IA de Run & Bun » (Croven, Nathan ; trad. Magnatix).
 (() => {
   const opt = { first: true };
-  const PROT = ["Protect", "Detect", "King's Shield", "Spiky Shield", "Baneful Bunker"];
+  const PROT = ["Protect", "Detect", "King's Shield", "Spiky Shield", "Baneful Bunker", "Obstruct", "King’s Shield"];
   const EXPL = ["Explosion", "Self-Destruct", "Misty Explosion"];
   const has = (c, ...n) => c.theirs.some(m => n.includes(m.name));
   // [clé, libellé, affichée seulement si l'attaque concernée est en face]
@@ -5606,10 +5606,44 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     return false;
   }
 
+  // capacité qui échouerait dans la situation actuelle : l'IA ne la choisit pas
+  const WEATHER = { "Sunny Day": "soleil", "Rain Dance": "pluie", "Sandstorm": "sable", "Hail": "neige" };
+  const TERRAIN = { "Electric Terrain": "electrik", "Grassy Terrain": "herbu", "Psychic Terrain": "psy", "Misty Terrain": "brumeux" };
+  const CONFUSE = list("Confuse Ray|Supersonic|Sweet Kiss|Teeter Dance|Swagger|Flatter");
+  const ALLY = list("Coaching|Helping Hand|Follow Me|Rage Powder|Heal Pulse|Ally Switch");
+  function unusable(m, c) {
+    const n = m.name, f = state.field, own = sides[1], item = c.ai.item || "";
+    const types = c.types(c.ai), myTypes = c.types(c.me), asleep = c.ai.status === "slp";
+    if (noBelch(m, c) || ALLY.has(n)) return true;
+    if (n === "Dream Eater" || n === "Nightmare") return c.me.status !== "slp";
+    if (n === "Sleep Talk" || n === "Snore") return !asleep;
+    if (n === "First Impression" || n === "Mat Block") return !opt.first;
+    if (n === "Poltergeist") return !c.me.item;
+    if (n === "Stuff Cheeks") return !/berry|baie/i.test(item);
+    if (n === "Fling") return !item;
+    if (n === "Natural Gift") return !/berry|baie/i.test(item);
+    if (n === "Steel Roller") return !f.terrain || f.terrain === "none";
+    if (n === "Burn Up") return !types.includes("Feu");
+    if (n === "Endeavor") { const a = getResolvedStats(c.ai), b = getResolvedStats(c.me); return !!a && !!b && a.hp * c.aiHp >= b.hp * c.myHp; }
+    if (n === "Aurora Veil") return f.weather !== "neige" || own.aurora;
+    if (n === "Reflect") return own.reflect;
+    if (n === "Light Screen") return own.lightscreen;
+    if (n === "Tailwind") return own.tailwind;
+    if (n === "Trick Room") return !!f.trick;
+    if (WEATHER[n]) return f.weather === WEATHER[n];
+    if (TERRAIN[n]) return f.terrain === TERRAIN[n];
+    if (n === "Leech Seed") return sides[0].seed || myTypes.includes("Plante");
+    if (CONFUSE.has(n)) return c.myAb === "OWN_TEMPO";
+    if (n === "Attract") return c.myAb === "OBLIVIOUS";
+    if (n === "Mean Look" || n === "Block") return myTypes.includes("Spectre");
+    if (n === "Aromatherapy" || n === "Heal Bell") return !c.ai.status;
+    return false;
+  }
+
   // score d'une capacité pour un tirage ; best = capacité aux dégâts maximaux
   function score(m, c, best, notes, rolled) {
     const n = m.name, x = () => chance(.8) ? 6 : 8;
-    if (noBelch(m, c) || immune(n, c)) return -20;
+    if (unusable(m, c) || immune(n, c)) return -20;
     if (n === "Counter" || n === "Mirror Coat") {
       const cat = n === "Counter" ? "Physique" : "Spéciale";
       const immune = c.types(c.me).includes(n === "Counter" ? "Spectre" : "Tenebres");
@@ -5657,7 +5691,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
       return (n === "Spikes" && mySide.spikes) || (n === "Toxic Spikes" && mySide.tspikes) ? s - 1 : s;
     }
     if (n === "Sticky Web") return opt.first ? (chance(.25) ? 9 : 12) : (chance(.25) ? 6 : 9);
-    if (["Protect", "Detect", "King's Shield", "Spiky Shield", "Baneful Bunker"].includes(n)) {
+    if (PROT.includes(n)) {
       let s = 6 + (st || opt.protUp ? 1 : 0) - (c.ai.status || opt.protDown ? 2 : 0) - (opt.first ? 1 : 0);
       if (opt.prot2 || (opt.prot1 && chance(.5))) s -= 20;
       return s;
@@ -5687,6 +5721,25 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
       if (!c.faster && c.twoHit) s -= 5;
       return s;
     }
+    if (n === "Rest") {
+      if (c.aiHp >= 1 || ["INSOMNIA", "VITAL_SPIRIT"].includes(c.aiAb)) return -20;
+      const inc = Math.max(0, ...c.mine.filter(m => m.r && !m.r.immune).map(m => m.r.max / m.r.defHp));
+      const heal = c.ai.status !== "tox" && inc < 1 && (c.faster ? c.aiHp < .4 || (c.aiHp < .66 && chance(.5)) : c.aiHp < .5 || (c.aiHp < .7 && chance(.75)));
+      if (!heal) return 5;
+      return /lum|chesto|prine|maron/i.test(c.ai.item || "") || has(c, "Sleep Talk", "Snore") || ["SHED_SKIN", "EARLY_BIRD"].includes(c.aiAb) || (c.aiAb === "HYDRATION" && state.field.weather === "pluie") ? 8 : 7;
+    }
+    if (n === "Belly Drum") {
+      if (c.aiHp <= .5) return -20;
+      const max = (getResolvedStats(c.ai) || {}).hp || 0;
+      const left = c.aiHp * max - Math.floor(max / 2) + (/sitrus/i.test(c.ai.item || "") ? Math.floor(max / 4) : 0);
+      if (st === "slp" || st === "frz") return 9;
+      return c.mine.some(m => m.r && !m.r.immune && m.r.max >= left) ? 4 : 8;
+    }
+    if (n === "Focus Energy" || n === "Laser Focus") {
+      if (["SHELL_ARMOR", "BATTLE_ARMOR"].includes(c.myAb) || (n === "Focus Energy" && sides[1].focus)) return -20;
+      return ["SUPER_LUCK", "SNIPER"].includes(c.aiAb) || /scope lens|lentilscope/i.test(c.ai.item || "") || c.theirs.some(m => HICRIT.has(m.name)) ? 7 : 6;
+    }
+    if (TERRAIN[n]) return /terrain extender|champ.duit/i.test(c.ai.item || "") ? 9 : 8;
     if (HEAL.has(n)) {
       if (c.aiHp >= 1) return -20;
       const inc = Math.max(0, ...c.mine.filter(m => m.r && !m.r.immune).map(m => m.r.max / m.r.defHp));
@@ -5742,7 +5795,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     const c = context(), notes = new Set(), wins = c.theirs.map(() => 0);
     if (!c.theirs.length || !c.me.species) return null;
     for (let k = 0; k < N; k++) {
-      const dmg = c.theirs.map(m => !m.status && !OFF.has(m.name) && m.name !== "Counter" && m.name !== "Mirror Coat" && m.r && !m.r.immune && !NOBEST.has(m.name) && !TRAP.has(m.name) && !noBelch(m, c) ? Math.min(roll(m.r.rolls), m.r.defCurrentHp) : -1);
+      const dmg = c.theirs.map(m => !m.status && !OFF.has(m.name) && m.name !== "Counter" && m.name !== "Mirror Coat" && m.r && !m.r.immune && !NOBEST.has(m.name) && !TRAP.has(m.name) && !unusable(m, c) ? Math.min(roll(m.r.rolls), m.r.defCurrentHp) : -1);
       const top = Math.max(...dmg);
       const kos = c.theirs.map((m, i) => !m.status && !!m.r && !m.r.immune && (dmg[i] >= 0 ? dmg[i] : Math.max(...[].concat(m.r.rolls))) >= m.r.defCurrentHp);
       const s = c.theirs.map((m, i) => score(m, c, dmg[i] >= 0 && (dmg[i] === top || kos[i]), notes, kos[i]));
