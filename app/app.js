@@ -75,7 +75,7 @@ function compute() {
   for (const e of hidden ? [] : live.events) {
     if (e.type === 'catch') Object.assign(get(e.pid), { species: e.species, nick: e.nick, location: e.location, from: log.length });
     if (e.type === 'evolve') Object.assign(get(e.pid), { species: e.to });
-    if (e.type === 'trade') { const o = mons.get(e.old_pid); mons.delete(e.old_pid); Object.assign(get(e.pid), o || {}, { pid: e.pid, species: e.species, nick: e.nick }); }
+    if (e.type === 'trade') { Object.assign(get(e.old_pid), { traded: true, to: log.length }); Object.assign(get(e.pid), { species: e.species, nick: e.nick, location: e.location, from: log.length }); }
     if (e.type === 'battle') { const f = { opp: e.opp, who: e.trainer, time: e.playTime, team: e.team || [], boss: isBossTeam(e.team) || (RIVAL.test(e.trainer) && e.team?.length === 6), in: new Set(), lead: new Set(), ko: new Map() }; fights.set(e.bid, f); current.set(e.opp, f); log.push(f); }
     if (e.type === 'appear') {
       const m = get(e.pid), f = fights.get(e.bid);
@@ -90,7 +90,7 @@ function compute() {
   }
   for (const [pos, m] of (hidden ? [] : live.mons).entries()) { const x = get(m.pid); Object.assign(x, m); x.pos = pos; x.present = true; if (m.where === 'party' && m.hp === 0 && !x.dead) x.dead = 'K.O.'; }
   // le jeu écrit « Mt. Chimney », le sheet « Mount Chimney »
-  for (const m of mons.values()) if (m.location === 'Mt. Chimney') m.location = 'Mount Chimney';
+  for (const m of mons.values()) { if (m.location === 'Mt. Chimney') m.location = 'Mount Chimney'; if (m.location === 'In-game Trade') m.location = 'Trade Encounter'; }
   const first = hidden ? null : live.events.find(e => e.type === 'catch');
   const starters = Object.values(D.encounters[0].methods).flat().map(r => norm(r.mon));
   if (first && mons.has(first.pid) && family(first.species).some(f => starters.includes(norm(f)))) mons.get(first.pid).location = 'Starter';
@@ -209,7 +209,7 @@ const views = {
     const row = (n, loc, m) => `<tr class="${m?.dead ? 'dead' : ''}"><td>${n}</td><td>${esc(loc)}</td>` + (m ? `<td class="mon" style="--c:${tc(m.species)}">${sprite(m.species)} ${esc(m.species)} ${types(m.species)}</td><td><b>${esc(m.nick)}</b></td><td>${esc(m.ability)}</td><td>${NAT[m.nature] || ''}</td>` +
       [0,1,2,3,4,5].map(i => `<td>${m.ivs ? iv(m.ivs[i]) : ''}</td>`).join('') +
       `<td>${m.ivs ? (m.ivs.reduce((a, b) => a + b) / 6).toFixed(1) : ''}</td><td>${m.ivs ? badge(hpType(m.ivs)) : ''}</td><td>${esc(m.dead || '')}</td>` +
-      `<td><button class="state ${m.dead ? 'ko' : 'ok'}" data-dead="${m.pid}" data-v="${m.dead ? 0 : 1}">${m.dead ? 'Mort' : 'Vivant'}</button></td><td><b>${m.total}</b></td>` + m.kc.map(k => `<td>${k || ''}</td>`).join('') : '<td></td>'.repeat(25)) + '</tr>';
+      `<td>${m.traded && !m.dead ? '<span class="state traded">Échangé</span>' : `<button class="state ${m.dead ? 'ko' : 'ok'}" data-dead="${m.pid}" data-v="${m.dead ? 0 : 1}">${m.dead ? 'Mort' : 'Vivant'}</button>`}</td><td><b>${m.total}</b></td>` + m.kc.map(k => `<td>${k || ''}</td>`).join('') : '<td></td>'.repeat(25)) + '</tr>';
     for (const s of D.slots) {
       const here = S.mons.filter(m => !used.has(m.pid) && slotOf(m) === s);
       here.forEach(m => used.add(m.pid));
