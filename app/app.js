@@ -1,7 +1,11 @@
 const ITEMS = window.ITEMS, SHEETS = window.SHEETS, D = window.DATA, $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('rnb.' + k)); localStorage.setItem('rnb.' + k, JSON.stringify(v)); } catch { return null; } };
-let live = store('last') || { mons: [], events: [], defeated: [], badges: 0 };
+// Le jeu abrège les noms trop longs : on remet le nom complet dans tout ce qu'il envoie.
+const ABBR = { Flechinder: 'Fletchinder', Crabminabl: 'Crabominable', Blacphalon: 'Blacephalon', Corvsquire: 'Corvisquire', Corvknight: 'Corviknight',
+  Barraskewd: 'Barraskewda', Centskorch: 'Centiskorch', Polteageis: 'Polteageist', Stonjourne: 'Stonjourner', Basclegion: 'Basculegion' };
+const fullNames = d => JSON.parse(JSON.stringify(d).replace(new RegExp(`\\b(${Object.keys(ABBR).join('|')})\\b`, 'g'), n => ABBR[n]));
+let live = fullNames(store('last') || { mons: [], events: [], defeated: [], badges: 0 });
 let tab = store('tab') || 'Pokémon', trainerSplit = 0, query = '', itemGroup = 'tms';
 const NAT = 'Hardy Lonely Brave Adamant Naughty Bold Docile Relaxed Impish Lax Timid Hasty Serious Jolly Naive Modest Mild Quiet Bashful Rash Calm Gentle Sassy Careful Quirky'.split(' ');
 const HP = 'Fighting Flying Poison Ground Rock Bug Ghost Steel Fire Water Grass Electric Psychic Ice Dragon Dark'.split(' ');
@@ -31,6 +35,7 @@ function hero(S) {
 
 /* ---- état calculé à partir des événements ---- */
 /* ---- boss : ceux marqués [Boss] sur le sheet, plus le Conseil 4 ---- */
+const RIVAL = /^(Brendan|May|Brice|Flora)$/; // noms du rival, versions anglaise et française
 const BOSSES = D.splits.flatMap(s => s.trainers.filter(t => /\[Boss\]|^Elite Four/.test(t.name)).map(t => ({ name: t.name, mons: t.mons.map(x => norm(x.split(' Lv.')[0])) })));
 // un boss est reconnu à son équipe (au moins les 3/4 des Pokémon du sheet), le nom en jeu ne suffit pas (rivaux, duos)
 const isBossTeam = team => BOSSES.some(b => {
@@ -52,7 +57,7 @@ function compute() {
     if (e.type === 'catch') Object.assign(get(e.pid), { species: e.species, nick: e.nick, location: e.location, from: log.length });
     if (e.type === 'evolve') Object.assign(get(e.pid), { species: e.to });
     if (e.type === 'trade') { const o = mons.get(e.old_pid); mons.delete(e.old_pid); Object.assign(get(e.pid), o || {}, { pid: e.pid, species: e.species, nick: e.nick }); }
-    if (e.type === 'battle') { const f = { team: e.team || [], boss: isBossTeam(e.team), in: new Set(), lead: new Set(), ko: new Map() }; fights.set(e.bid, f); current.set(e.opp, f); log.push(f); }
+    if (e.type === 'battle') { const f = { team: e.team || [], boss: isBossTeam(e.team) || (RIVAL.test(e.trainer) && e.team?.length === 6), in: new Set(), lead: new Set(), ko: new Map() }; fights.set(e.bid, f); current.set(e.opp, f); log.push(f); }
     if (e.type === 'appear') {
       const m = get(e.pid), f = fights.get(e.bid);
       m.ent++; m.fights.add(e.bid);
@@ -105,7 +110,8 @@ function findRow(cells, k) {
     const best = rows.filter(free).map(c => ({ c, s: teamScore(c.t, k.team) + (named(c) ? .01 : 0) })).sort((a, b) => b.s - a.s)[0];
     if (best && best.s >= .75) return best.c;
   }
-  return split.find(c => free(c) && named(c));
+  // le rival a une autre équipe selon le starter : sa ligne dans le split, même si les Pokémon diffèrent
+  return split.find(c => free(c) && named(c)) || (RIVAL.test(who) ? split.find(c => /Rival/.test(c.t.name) && c.left.length) : undefined);
 }
 function fillCells(list, kills, hidden) {
   const manual = hidden ? {} : store('cell.' + live.run) || {}, byPid = new Map(list.map(m => [m.pid, m])), byNum = new Map(list.map(m => [m.num, m]));
@@ -116,7 +122,7 @@ function fillCells(list, kills, hidden) {
     const m = byPid.get(k.pid), foe = (k.enemy || '').split("'s ")[1];
     if (!m || !cells[k.split - 1]) continue;
     const c = findRow(cells, k);
-    if (c) { c.left.splice(c.left.findIndex(x => sameMon(x, norm(foe))), 1); c.auto.push(m.num); }
+    if (c) { c.left.splice(Math.max(0, c.left.findIndex(x => sameMon(x, norm(foe)))), 1); c.auto.push(m.num); }
     else { loose[k.split - 1].set(m.pid, (loose[k.split - 1].get(m.pid) || 0) + 1); if (k.boss) looseBoss.set(m.pid, (looseBoss.get(m.pid) || 0) + 1); }
   }
   cells.forEach((split, i) => {
@@ -404,6 +410,7 @@ document.addEventListener('input', e => {
 /* ---- lecture de live.js ---- */
 let signature = '';
 window.onLive = data => {
+  data = fullNames(data);
   const sig = JSON.stringify({ ...data, updated: 0, playTime: 0 });
   $('#status').textContent = Date.now() / 1000 - data.updated < 10 ? `● En direct · split ${SPLITS[data.badges] || 'League'}` : '○ En combat, en pause ou mGBA fermé : dernières données connues';
   if (sig === signature) return;
