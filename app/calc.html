@@ -5592,9 +5592,24 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     };
   }
 
+  // Éructation : impossible tant que la baie n'est pas mangée (champ Item vidé = baie mangée)
+  const noBelch = (m, c) => m.name === "Belch" && /berry|baie/i.test(c.ai.item || "");
+  // statut sans effet sur notre Pokémon (type ou talent) : l'IA considère la capacité inutile
+  function immune(n, c) {
+    const t = c.types(c.me), is = (...x) => x.some(v => t.includes(v));
+    const ab = (...x) => c.aiAb !== "MOLD_BREAKER" && x.includes(c.myAb);
+    const powder = () => is("Plante") || ab("OVERCOAT");
+    if (PARA.has(n)) return is("Electrik") || ab("LIMBER") || (n === "Thunder Wave" && (is("Sol") || ab("VOLT_ABSORB", "LIGHTNING_ROD", "MOTOR_DRIVE"))) || (n === "Stun Spore" && powder());
+    if (SLEEP.has(n)) return ab("INSOMNIA", "VITAL_SPIRIT", "COMATOSE") || ((n === "Spore" || n === "Sleep Powder") && powder());
+    if (n === "Will-O-Wisp") return is("Feu") || ab("WATER_VEIL", "WATER_BUBBLE", "FLASH_FIRE");
+    if (n === "Toxic" || n === "Poison Powder" || n === "Poison Gas") return is("Acier", "Poison") || ab("IMMUNITY") || (n === "Poison Powder" && powder());
+    return false;
+  }
+
   // score d'une capacité pour un tirage ; best = capacité aux dégâts maximaux
   function score(m, c, best, notes, rolled) {
     const n = m.name, x = () => chance(.8) ? 6 : 8;
+    if (noBelch(m, c) || immune(n, c)) return -20;
     if (n === "Counter" || n === "Mirror Coat") {
       const cat = n === "Counter" ? "Physique" : "Spéciale";
       const immune = c.types(c.me).includes(n === "Counter" ? "Spectre" : "Tenebres");
@@ -5658,8 +5673,8 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
       if (!c.theirs.some(m => m.r && m.r.koNow) && chance(.25)) s += (c.theirs.some(m => m.name === "Dream Eater" || m.name === "Nightmare") && !c.mine.some(m => m.name === "Sleep Talk" || m.name === "Snore") ? 1 : 0) + (c.theirs.some(m => m.name === "Hex") ? 1 : 0);
       return s;
     }
-    if (n === "Will-O-Wisp") return st || c.types(c.me).includes("Feu") ? -20 : 6 + (chance(.37) ? (c.physical ? 1 : 0) + (c.theirs.some(m => m.name === "Hex") ? 1 : 0) : 0);
-    if (n === "Toxic" || n === "Poison Powder" || n === "Poison Gas") return st || c.types(c.me).some(t => t === "Acier" || t === "Poison") ? -20 : 6;
+    if (n === "Will-O-Wisp") return st ? -20 : 6 + (chance(.37) ? (c.physical ? 1 : 0) + (c.theirs.some(m => m.name === "Hex") ? 1 : 0) : 0);
+    if (n === "Toxic" || n === "Poison Powder" || n === "Poison Gas") return st ? -20 : 6;
     if (["Agility", "Rock Polish", "Autotomize"].includes(n)) return c.faster ? -20 : 7;
     if (OFF.has(n) || DEF.has(n)) {
       if (c.dead && c.aiAb !== "STURDY") return -20;
@@ -5727,7 +5742,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     const c = context(), notes = new Set(), wins = c.theirs.map(() => 0);
     if (!c.theirs.length || !c.me.species) return null;
     for (let k = 0; k < N; k++) {
-      const dmg = c.theirs.map(m => !m.status && !OFF.has(m.name) && m.name !== "Counter" && m.name !== "Mirror Coat" && m.r && !m.r.immune && !NOBEST.has(m.name) && !TRAP.has(m.name) ? Math.min(roll(m.r.rolls), m.r.defCurrentHp) : -1);
+      const dmg = c.theirs.map(m => !m.status && !OFF.has(m.name) && m.name !== "Counter" && m.name !== "Mirror Coat" && m.r && !m.r.immune && !NOBEST.has(m.name) && !TRAP.has(m.name) && !noBelch(m, c) ? Math.min(roll(m.r.rolls), m.r.defCurrentHp) : -1);
       const top = Math.max(...dmg);
       const kos = c.theirs.map((m, i) => !m.status && !!m.r && !m.r.immune && (dmg[i] >= 0 ? dmg[i] : Math.max(...[].concat(m.r.rolls))) >= m.r.defCurrentHp);
       const s = c.theirs.map((m, i) => score(m, c, dmg[i] >= 0 && (dmg[i] === top || kos[i]), notes, kos[i]));
