@@ -702,8 +702,9 @@ body.light #calc-my-box .calc-box-tile[style*="background"], body.light .calc-tr
 #rnb-bar button, #rnb-bar .others button { background:transparent; color:var(--text); border:1px solid var(--border); border-radius:10px; padding:2px 8px; font-size:11px; font-weight:600; }
 
 .recoil{display:block;font-size:.8em;opacity:.7;white-space:nowrap}
-.mvs.ai { grid-template-columns:170px auto 1fr auto; }
-.ai-pct { text-align:right; font-variant-numeric:tabular-nums; }
+.mvs.ai { grid-template-columns:auto 170px auto auto 1fr; gap:0 10px; }
+.ai-tools { display:flex; gap:4px; justify-content:flex-end; }
+.ai-pct { text-align:left; font-variant-numeric:tabular-nums; }
 .ai-bar { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:6px; font-size:.85em; }
 .ai-bar span, .ai-bar small { flex-basis:100%; }
 .ai-bar small { opacity:.7; }
@@ -5748,11 +5749,14 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     if (p) rows.forEach((row, i) => {
       const ko = row.nextElementSibling.nextElementSibling, v = p.bySlot[i];
       const tag = document.createElement("b"); tag.className = "ai-pct"; tag.textContent = v === undefined ? "" : v.toFixed(v > 0 && v < 1 ? 1 : 0) + "%";
-      ko.after(tag);
+      // comme sylmar : boutons à gauche de l'attaque, pourcentage de l'IA juste après les dégâts
+      const pct = row.nextElementSibling, tools = document.createElement("span"); tools.className = "ai-tools";
+      tools.append(...[...pct.querySelectorAll(".add-btn, .crit-btn")].sort(b => b.classList.contains("add-btn") ? -1 : 1));
+      row.before(tools); pct.after(tag);
     });
     box.querySelector(".mvs").classList.toggle("ai", !!p);
     const bar = document.createElement("div"); bar.className = "ai-bar";
-    bar.innerHTML = p ? `<span>Right column: chance the AI picks the move (estimate).</span>
+    bar.innerHTML = p ? `<span>Bold %: chance the AI picks the move (estimate).</span>
       ${(c => OPTIONS.filter(o => o[2](c)).map(([k, label]) => `<label><input type="checkbox" data-ai="${k}" ${opt[k] ? "checked" : ""}> ${label}</label>`).join(""))(context())}${p.notes.map(n => `<small>${n}</small>`).join("")}`
       : "<span>AI choice odds: singles only for now.</span>";
     box.append(bar);
