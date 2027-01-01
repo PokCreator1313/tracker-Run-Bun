@@ -5080,7 +5080,7 @@ document.addEventListener("change", e => {
     state[side].types = [...new Set([box[0].value, box[1].value].filter(Boolean))];
     rerender(side);
   } else if (t.classList.contains("forme-sel")) {
-    state[side].species = t.value; state[side].ability = ""; state[side].abilityActive = undefined; state[side].types = null; state[side].currentHp = null;
+    state[side].species = t.value; state[side].stages = noStages(); state[side].ability = ""; state[side].abilityActive = undefined; state[side].types = null; state[side].currentHp = null;
     if (side === "defender") state.defender.notFullyEvolved = speciesIsNFE(t.value);
     rerender(side);
   } else if (t.classList.contains("gender-sel")) { gender[side] = t.value; renderResult(); }
@@ -5098,9 +5098,11 @@ document.addEventListener("input", e => {
 });
 // un changement de Pokémon efface les types modifiés à la main
 const trainerMon = applyTrainerMonToDefender;
-applyTrainerMonToDefender = m => { state.defender.types = null; trainerMon(m); };
+// Les hausses et baisses de stats restent attachées au Pokémon affiché : elles repartent à zéro quand on en change.
+const noStages = () => ({ atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
+applyTrainerMonToDefender = m => { state.defender.types = null; state.defender.stages = noStages(); trainerMon(m); };
 const attackerMon = applyAttackerSpecies;
-applyAttackerSpecies = n => { state.attacker.types = null; attackerMon(n); };
+applyAttackerSpecies = n => { state.attacker.types = null; if (n !== state.attacker.species) state.attacker.stages = noStages(); attackerMon(n); };
 
 // Talents qui posent une météo ou un terrain en entrant : le bouton s'allume tout seul.
 const SETTERS = { DROUGHT: ["weather", "soleil"], DRIZZLE: ["weather", "pluie"], SAND_STREAM: ["weather", "sable"], SNOW_WARNING: ["weather", "neige"],
