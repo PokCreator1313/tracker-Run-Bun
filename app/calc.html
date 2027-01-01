@@ -5475,5 +5475,29 @@ applyOpts();
 observe();
 
 </script>
+<style>
+#attacker-panel, #defender-panel { position:relative; }
+.ctabs button { position:absolute; width:52px; height:40px; padding:0; border:1px solid #505050; background:#6c6c6c; color:#fff; font:700 11px Verdana,sans-serif; cursor:pointer; border-radius:6px 0 0 6px; left:-53px; }
+#defender-panel .ctabs button { left:auto; right:-53px; border-radius:0 6px 6px 0; }
+.ctabs button i { display:block; font-style:normal; font-size:10px; line-height:13px; }
+.ctabs button.off { background:#3a3a3a; color:#bbb; }
+.hide-type form, .hide-type [id$="-form"] > .line:has(~ .stats) { display:none !important; }
+.hide-stats .stats, .hide-stats .stats ~ .line { display:none !important; }
+.hide-hp .hp-line, .hide-hp .hpbar { display:none !important; }
+.hide-moves [id$="-moveset"] { display:none !important; }
+@media (max-width:1200px) { .ctabs { display:flex; gap:4px; margin-bottom:6px; } .ctabs button, #defender-panel .ctabs button { position:static; flex:1; height:32px; border-radius:6px; } }
+</style>
+<script>(()=>{
+const SEC=[["type","Type",'[id$="-form"] > .line'],["stats","Stats",".stats"],["hp","HP",".hp-line"],["moves","Moves",'[id$="-moveset"]']];
+for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")){
+ const key="rnb.calc.collapsed."+panel.id; let off=[]; try{off=JSON.parse(localStorage.getItem(key))||[]}catch(e){}
+ const box=document.createElement("div"); box.className="ctabs"; panel.insertBefore(box,panel.querySelector("legend").nextSibling);
+ const place=()=>{let y=0;SEC.forEach(([k,,sel],n)=>{const b=box.children[n],el=panel.querySelector(sel);const top=el&&el.offsetParent?el.offsetTop:0;y=Math.max(top,n?y+43:30);b.style.top=y+"px";});};
+ SEC.forEach(([k,label])=>{const b=document.createElement("button");b.type="button";
+  const draw=()=>{const c=off.includes(k);b.className=c?"off":"";b.innerHTML="<i>"+(c?"&#9656;":"&#9662;")+"</i>"+label;panel.classList.toggle("hide-"+k,c);};
+  b.onclick=()=>{off=off.includes(k)?off.filter(x=>x!==k):off.concat(k);try{localStorage.setItem(key,JSON.stringify(off))}catch(e){}draw();place();};
+  box.appendChild(b);draw();});
+ new ResizeObserver(place).observe(panel); place();
+}})()</script>
 </body>
 </html>
