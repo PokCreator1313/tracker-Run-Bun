@@ -101,6 +101,9 @@ local function details(addr, box)
     ability = ab > 0 and G.decode_string(emu, ABILITY_NAMES + ab * 17, 17) or "",
     ivs = { (iv >> 1) & 31, (iv >> 6) & 31, (iv >> 11) & 31, (iv >> 21) & 31, (iv >> 26) & 31, (iv >> 16) & 31 },
     moves = moves, level = m.level, hp = m.hp, maxHp = m.max_hp, where = box and "box" or "party",
+    -- pour le calculateur : numéro d'espèce, objet tenu, expérience (niveau au PC) et nature effective
+    sid = m.species, item = word(0, 0) >> 16, exp = word(0, 1),
+    nat = ((word(0, 2) >> 16) & 0x1F) == 26 and pid % 25 or (word(0, 2) >> 16) & 0x1F,
   }
   cache[m.pid] = out
   return out

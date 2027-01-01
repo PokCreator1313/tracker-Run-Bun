@@ -3,7 +3,7 @@
 1. Dans mGBA (0.10.3+) avec Run & Bun 1.0.7 lancé : Tools > Scripting > File > Load script > `lua/live.lua`.
 2. Ouvrir `app/index.html` dans le navigateur.
 
-À refaire à chaque démarrage de mGBA. La page se met à jour après chaque combat. Les morts antérieures se marquent avec le bouton Vivant/Mort. Le script ne modifie pas le jeu. L'historique est dans `app/history-*.jsonl`.
+La rubrique « Calculateur » lit l'équipe et la box en direct (recharger `lua/live.lua` après une mise à jour). À refaire à chaque démarrage de mGBA. La page se met à jour après chaque combat. Les morts antérieures se marquent avec le bouton Vivant/Mort. Le script ne modifie pas le jeu. L'historique est dans `app/history-*.jsonl`.
 
 Les fichiers de `lua/vendor/` viennent de https://github.com/btruhand/run-and-bun-mgba-tracking (sans licence publiée : usage personnel).
 Les données de référence viennent du sheet « Run & Bun Tracking Document » de Princess Autumn.

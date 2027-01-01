@@ -1,7 +1,7 @@
 // menu en haut avec listes déroulantes. Ne modifie pas le tracker.
 (() => {
   const GROUPS = [
-    ['Accueil'], ['Pokémon'], ['Box Overview'], ['Leaderboard'], ['Rencontres'], ['Dresseurs'],
+    ['Accueil'], ['Pokémon'], ['Box Overview'], ['Leaderboard'], ['Rencontres'], ['Dresseurs'], ['Calculateur'],
     ['Champions', SPLITS],
     ['Stats avancées', ['Stats avancées', 'Apparitions', 'Boss', 'Cimetière', 'Archive']],
     ['Inventaire', ['Objets', 'Candy / Scale']],
@@ -214,4 +214,25 @@
   }
   new MutationObserver(apply).observe(main, { childList: true, subtree: true });
   apply();
+})();
+
+// rubrique Calculateur : calc.html reste chargé dans un cadre à part, pour ne pas repartir de zéro à chaque mise à jour
+(() => {
+  const main = document.getElementById('main');
+  let cadre = null;
+  views['Calculateur'] = () => '';
+  function apply() {
+    const ici = tab === 'Calculateur';
+    if (ici && !cadre) {
+      cadre = document.createElement('iframe');
+      cadre.src = 'calc.html'; cadre.title = 'Calculateur de dégâts';
+      cadre.style.cssText = 'display:block;width:100%;height:calc(100vh - 70px);border:0';
+      main.after(cadre);
+    }
+    if (cadre) cadre.style.display = ici ? 'block' : 'none';
+    main.style.display = ici ? 'none' : '';
+    if (ici) document.documentElement.classList.add('nohero');
+  }
+  new MutationObserver(apply).observe(main, { childList: true });
+  render(); apply();
 })();
