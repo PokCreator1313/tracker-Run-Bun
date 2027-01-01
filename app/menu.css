@@ -1,0 +1,48 @@
+/* menu horizontal */
+html.topnav[data-theme] body{display:block}
+html.topnav[data-theme] nav{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;height:auto;max-height:none;overflow:visible;position:sticky;top:0;z-index:20;margin:0 0 8px;padding:10px 32px;border:0!important;border-block:1px solid var(--line)!important;border-radius:0;box-shadow:none;background:var(--bg)!important}
+html.topnav[data-theme=gba] nav{background:#f8f8f0!important;margin:10px 14px;border:3px solid var(--frame)!important;border-radius:8px}
+html.topnav[data-theme=gba] main{margin:12px 14px 20px}
+html.topnav[data-theme=gba] #hero{padding:0 14px}
+html.topnav nav .grp{position:relative}
+html.topnav nav .menu{display:none;position:absolute;left:0;top:calc(100% + 4px);min-width:200px;max-height:70vh;overflow:auto;padding:6px;background:var(--card2);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0008}
+html.topnav nav .grp.open .menu{display:flex;flex-direction:column;gap:2px}
+html.topnav[data-theme] nav button{margin:0!important;text-align:left;white-space:nowrap;border-radius:8px;padding:6px 12px}
+html.topnav[data-theme] nav .menu button{border:0;width:100%}
+.doc details{margin:10px 0;border:1px solid color-mix(in srgb,var(--s,var(--line)) 35%,transparent);border-left:5px solid var(--s,var(--line));border-radius:12px;background:color-mix(in srgb,var(--s,var(--card)) 7%,transparent);padding:0 16px}
+.doc details[open]{padding-bottom:12px}
+.doc summary{cursor:pointer;padding:10px 0;font-weight:700}
+.doc summary h1{display:inline;margin:0;font-size:17px;color:var(--s)!important}
+.doc details section,.doc details th{--x:0}
+.doc details th{background:color-mix(in srgb,var(--s) 24%,transparent)!important}
+.doc details td,.doc details th{border-color:color-mix(in srgb,var(--s) 30%,transparent)!important}
+.doc .chips{display:none}
+
+/* page d'accueil */
+html.home #hero{display:none!important}
+.home-page{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.home-box{border:1px solid var(--line);border-radius:14px;background:var(--card2);padding:14px 16px}
+.home-page header{display:flex;justify-content:space-between;align-items:center;padding:0!important;margin:0 0 10px!important;background:none!important;border:0!important;box-shadow:none!important}
+.home-page h2{margin:0!important;font-size:16px!important;text-transform:none!important;letter-spacing:0!important;color:var(--txt)!important}
+.home-page span{display:block;color:var(--mut);font-size:12px}
+.home-box.cap{display:flex;align-items:center;gap:16px}
+.cap .big{font-size:44px;color:#f7d02c;line-height:1}.cap>div:nth-child(2){flex:1}
+.cap .count{text-align:center;min-width:70px;border-left:1px solid var(--line)}.cap .count b{font-size:24px}
+.mon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.mon-card{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-width:0;background:var(--card)}
+.mon-card.party{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.mon-card .spr{width:48px;height:48px;image-rendering:pixelated;border-radius:8px;background:color-mix(in srgb,var(--c) 25%,transparent)}
+.mon-card b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-box.next{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-color:#b9962a}
+.next b{font-size:17px}.foes{display:flex;flex-wrap:wrap;gap:10px}.foes figure{margin:0;text-align:center;font-size:11px}.foes .spr{width:52px;height:52px;image-rendering:pixelated}
+.champs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.champs button{display:block;text-align:left!important;border:1px solid var(--line)!important;border-radius:10px!important;background:var(--card2)!important;color:var(--txt)!important;padding:8px 10px!important;cursor:pointer;min-width:0}
+.champs button.now{border-color:var(--c)!important}
+.champs button>*{pointer-events:none;display:block}.champs b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.champs i{height:4px;border-radius:4px;background:var(--line);margin-top:6px}.champs u{height:100%;border-radius:4px;background:var(--c)}
+@media(max-width:900px){.champs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* équipe un peu plus petite (l'accueil la masque) */
+#hero .team{zoom:.87}
+html[data-theme=noir] #hero .team{grid-template-columns:repeat(6,minmax(0,172px))}
+@media(max-width:1000px){html[data-theme=noir] #hero .team{grid-template-columns:repeat(3,minmax(0,172px))}}
