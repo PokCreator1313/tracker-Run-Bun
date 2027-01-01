@@ -3,8 +3,7 @@
   const GROUPS = [
     ['Accueil'], ['Pokémon'], ['Box Overview'], ['Leaderboard'], ['Rencontres'], ['Dresseurs'],
     ['Champions', SPLITS],
-    ['Stats avancées', ['Stats avancées', 'Apparitions', 'Boss']],
-    ['Historique', ['Cimetière', 'Archive']],
+    ['Stats avancées', ['Stats avancées', 'Apparitions', 'Boss', 'Cimetière', 'Archive']],
     ['Inventaire', ['Objets', 'Candy / Scale']],
     ['Guides', ['Evolutions & movesets', 'Moves', 'IA', 'Bugs', 'Misc']],
     ['Plus', []],
@@ -115,4 +114,104 @@
   const mark = () => document.documentElement.classList.toggle('home', tab === 'Accueil');
   new MutationObserver(mark).observe(document.getElementById('main'), { childList: true });
   tab = 'Accueil'; render(); mark();
+})();
+
+// Allègement : colonnes des splits, réglages sous ⚙, équipe masquée sur les pages de lecture
+(() => {
+  const root = document.documentElement, main = document.getElementById('main');
+  const LECTURE = ['Rencontres', 'Dresseurs', ...SPLITS, 'Evolutions & movesets', 'Moves', 'IA', 'Bugs', 'Misc'];
+  let details = false;
+  function apply() {
+    root.dataset.page = tab;
+    root.classList.toggle('nohero', LECTURE.includes(tab));
+    root.classList.toggle('details', details);
+    if (tab === 'Leaderboard' && !main.querySelector('.det')) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'det'; b.textContent = details ? 'Masquer les splits' : 'Détails par split';
+      b.addEventListener('click', () => { details = !details; b.textContent = details ? 'Masquer les splits' : 'Détails par split'; root.classList.toggle('details', details); });
+      (main.querySelector('h2') || main.firstElementChild)?.before(b);
+    }
+  }
+  new MutationObserver(apply).observe(main, { childList: true });
+  apply();
+
+  const gear = document.createElement('div'), btn = document.createElement('button'), panel = document.createElement('div');
+  gear.className = 'gear'; btn.type = 'button'; btn.textContent = '⚙'; btn.title = 'Réglages'; btn.setAttribute('aria-label', 'Réglages');
+  panel.hidden = true;
+  panel.append(...['theme', 'save', 'load', 'backup', 'reset'].map(id => document.getElementById(id)).filter(Boolean));
+  gear.append(btn, panel);
+  document.querySelector('header').append(gear);
+  btn.addEventListener('click', () => { panel.hidden = !panel.hidden; });
+  document.addEventListener('click', e => { if (!gear.contains(e.target)) panel.hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') panel.hidden = true; });
+})();
+
+// Rencontres : liste des lieux à gauche, détail du lieu choisi à droite
+(() => {
+  const root = document.documentElement, main = document.getElementById('main');
+  const FILTRES = [['todo', 'À faire'], ['done', 'Faits'], ['all', 'Tous']];
+  let filtre = 'todo', aide = false, sel = null, scroll = 0;
+  const make = (tag, cls) => { const e = document.createElement(tag); e.className = cls; if (tag === 'button') e.type = 'button'; return e; };
+  // nombre de familles encore jamais capturées sur un lieu
+  function nouvelles(S) {
+    const picks = store('pick.' + live.run) || {};
+    const owned = new Set([...S.mons.flatMap(m => family(m.species)), ...Object.values(picks).flatMap(family)].map(norm));
+    return new Map(D.encounters.map(e => [e.loc, new Set(Object.values(e.methods).flat().filter(r => !owned.has(norm(r.mon))).map(r => family(r.mon)[0])).size]));
+  }
+  function choisir(loc) {
+    sel = loc;
+    store('open', { [loc]: true });
+    document.getElementById('locs').innerHTML = locCards(compute());
+  }
+  function apply() {
+    root.classList.toggle('aide', aide);
+    const tools = tab === 'Rencontres' && main.querySelector('.bar-tools'), locs = main.querySelector('#locs');
+    if (!tools || !locs) return;
+    const hide = tools.querySelector('#hide');
+    if (hide && hide.checked) { hide.checked = false; store('hideDone', false); render(); return; }
+    if (!tools.querySelector('.filtres')) {
+      const box = make('span', 'filtres'), help = make('button', 'help');
+      for (const [id, label] of FILTRES) {
+        const b = make('button', ''); b.dataset.f = id; b.dataset.label = label;
+        b.addEventListener('click', () => { filtre = id; scroll = 0; sel = null; apply(); });
+        box.append(b);
+      }
+      help.textContent = '?'; help.title = 'Aide';
+      help.addEventListener('click', () => { aide = !aide; apply(); });
+      tools.prepend(box); tools.append(help);
+    }
+    const cards = [...locs.querySelectorAll('.loc')];
+    const done = cards.filter(c => c.classList.contains('done-loc')).length;
+    const n = { all: cards.length, done, todo: cards.length - done };
+    for (const b of tools.querySelectorAll('.filtres button')) {
+      const text = `${b.dataset.label} ${n[b.dataset.f]}`;
+      if (b.textContent !== text) b.textContent = text;
+      b.classList.toggle('on', b.dataset.f === filtre);
+    }
+    const shown = cards.filter(c => filtre === 'all' || c.classList.contains('done-loc') === (filtre === 'done'));
+    const name = c => c.querySelector('.head').dataset.open;
+    // le lieu choisi reste affiché même s'il vient de passer dans « Faits »
+    const cur = cards.find(c => name(c) === sel) || shown[0];
+    if (cur) {
+      sel = name(cur);
+      if (cur.querySelector('.head').getAttribute('aria-expanded') !== 'true') { choisir(sel); return; }
+      cur.classList.add('sel');
+    }
+    let list = main.querySelector('.lieux');
+    if (!list) {
+      list = make('div', 'lieux');
+      list.addEventListener('scroll', () => { scroll = list.scrollTop; });
+      list.addEventListener('click', e => { const b = e.target.closest('button[data-lieu]'); if (b) { choisir(b.dataset.lieu); apply(); } });
+      locs.before(list);
+    }
+    const fam = nouvelles(compute()), num = new Map(D.encounters.map((e, i) => [e.loc, i + 1]));
+    const html = shown.map(c => {
+      const loc = name(c), fait = c.classList.contains('done-loc'), f = fam.get(loc);
+      const info = fait ? c.querySelector('.head span').innerHTML : `${f} nouvelle${f > 1 ? 's' : ''} famille${f > 1 ? 's' : ''} possible${f > 1 ? 's' : ''}`;
+      return `<button type="button" data-lieu="${esc(loc)}" class="${loc === sel ? 'on' : ''} ${fait ? 'fait' : ''}"><i>${num.get(loc)}</i><span><b>${esc(loc)}</b><small>${info}</small></span></button>`;
+    }).join('') || '<p class="mut">Rien ici.</p>';
+    if (list.dataset.html !== html) { list.dataset.html = html; list.innerHTML = html; list.scrollTop = scroll; }
+  }
+  new MutationObserver(apply).observe(main, { childList: true, subtree: true });
+  apply();
 })();
