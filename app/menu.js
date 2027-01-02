@@ -178,7 +178,7 @@
     const n = { all: cards.length, done, todo: cards.length - done };
     for (const b of tools.querySelectorAll('.filtres button')) {
       const text = `${b.dataset.label} ${n[b.dataset.f]}`;
-      if (b.textContent !== text) b.textContent = text;
+      if (b.dataset.texte !== text) b.textContent = b.dataset.texte = text;
       b.classList.toggle('on', b.dataset.f === filtre);
     }
     const shown = cards.filter(c => filtre === 'all' || c.classList.contains('done-loc') === (filtre === 'done'));

@@ -98,3 +98,7 @@ html.topnav .cb .cb-bar{border-radius:18px;background:#ffffff0f;border-color:#ff
 .cb .cb-ko{padding:0 10px}.cb .cb-notes{border-radius:16px;background:#0000002b}
 @media(max-width:700px){.cb-mini{display:none}}
 html[data-page="Runs"] #hero,html[data-page="Runs perdues"] #hero{display:none!important}
+
+#langue{display:inline-flex;gap:2px;padding:3px;border:1px solid #ffffff38;border-radius:99px;margin-left:10px;vertical-align:middle}
+#langue button{border:0;background:none;color:var(--txt);border-radius:99px;padding:4px 11px;cursor:pointer;margin:0}
+#langue button.on{background:#3fae7c;color:#fff}
