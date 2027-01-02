@@ -4047,6 +4047,9 @@ function applyTrainerMonToDefender(mon) {
   state.defender.nature = natKey || "";
   const itemKey = mon.item ? findItemByLooseName(mon.item) : null;
   state.defender.item = itemKey || mon.item || "";
+  // comme sylmar : un Pokémon qui tient une Orbe Flamme / Toxique est déjà brûlé / gravement empoisonné
+  const orb = CALC_ITEMS[itemKey] || itemKey;
+  state.defender.status = orb === "Flame Orb" ? "brulure" : orb === "Toxic Orb" ? "poison_grave" : "";
   state.defender.ability = "";
   if (mon.ability) {
     const abKey = findAbilityKeyLoose(mon.ability);
@@ -5574,7 +5577,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
   const N = 20000;
   const list = s => new Set(s.split("|"));
   const TRAP = list("Whirlpool|Fire Spin|Sand Tomb|Magma Storm|Infestation|Wrap|Bind");
-  const NOBEST = list("Explosion|Self-Destruct|Misty Explosion|Rollout|Final Gambit|Future Sight|Relic Song|Meteor Beam");
+  const NOBEST = list("Future Sight|Relic Song|Meteor Beam");
   const SPEEDDROP = list("Electroweb|Icy Wind|Low Sweep|Mud Shot|Rock Tomb|Bulldoze");
   const ATKDROP = list("Trop Kick|Lunge|Breaking Swipe"), SPADROP = list("Snarl|Struggle Bug|Skitter Smack|Mystical Fire|Spirit Break");
   const PRIO = list("Aqua Jet|Bullet Punch|Extreme Speed|Shadow Sneak|Ice Shard|Mach Punch|Quick Attack|Vacuum Wave|Accelerock|Water Shuriken|Jet Punch|Sucker Punch|Feint|Fake Out|First Impression");
@@ -5587,6 +5590,17 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
   const roll = (a) => a[Math.random() * a.length | 0];
   const chance = p => Math.random() < p;
 
+  // codes de statut du calculateur -> codes courts utilisés par le barème
+  const STAT = { brulure: "brn", paralysie: "par", poison: "psn", poison_grave: "tox", sommeil: "slp", gel: "frz" };
+  // capacité à 2-5 coups : l'IA la compte comme 3 coups (l'affichage garde la fourchette complète)
+  function threeHits(r, key, mon) {
+    const h = MULTI_HIT_MOVES[key];
+    if (!r || r.error || r.immune || !h || h.ramp || h.min === h.max || (mon.abilityActive !== false && abilityIdByFrName(mon.ability) === "SKILL_LINK" && !h.noSkillLink && !h.fixed)) return r;
+    const n = r.rolls.length - 1 || 1;
+    const rolls = r.rolls.map((v, i) => v / Math.round(h.min + (h.max - h.min) * i / n) * 3), max = Math.max(...rolls), min = Math.min(...rolls);
+    return { ...r, rolls, max, min, koNow: max >= r.defCurrentHp, hitsToKoMin: Math.ceil(r.defCurrentHp / max) };
+  }
+
   function context() {
     const ai = state.defender, me = state.attacker, f = state.field;
     const spe = (m, side) => { const s = getResolvedStats(m); return s ? displayStat(m, "spe", s, side) : 0; };
@@ -5595,7 +5609,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     const ab = m => m.abilityActive === false ? null : abilityIdByFrName(m.ability);
     const moves = s => movesetArr(s).map((slot, i) => {
       if (!slot.name) return null;
-      const key = findMoveByLooseName(slot.name) || slot.name, info = CALC_MOVES[key] || {}, r = computeForSlot(s, i);
+      const key = findMoveByLooseName(slot.name) || slot.name, info = CALC_MOVES[key] || {}, r = threeHits(computeForSlot(s, i), key, s === "def" ? ai : me);
       return { i, name: enMove(slot.name), info, r: r && !r.error ? r : null, status: info.cat === "Statut" };
     }).filter(Boolean);
     const mine = moves("atk"), theirs = moves("def");
@@ -5603,7 +5617,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     const any = theirs.find(m => m.r && m.r.defCurrentHp) || null;
     const aiR = hit[0] && hit[0].r;
     return {
-      ai, me, faster, aiSpe, mySpe, theirs, mine, aiAb: ab(ai), myAb: ab(me),
+      ai, me, aiSt: STAT[ai.status] || "", meSt: STAT[me.status] || "", faster, aiSpe, mySpe, theirs, mine, aiAb: ab(ai), myAb: ab(me),
       aiHp: aiR ? aiR.defCurrentHp / aiR.defHp : 1, myHp: any ? any.r.defCurrentHp / any.r.defHp : 1,
       dead: hit.some(m => m.r.koNow), twoHit: hit.some(m => m.r.koNow || m.r.hitsToKoMin <= 2),
       physical: mine.some(m => m.info.cat === "Physique"), special: mine.some(m => m.info.cat === "Spéciale"),
@@ -5613,249 +5627,270 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
 
   // Éructation : impossible tant que la baie n'est pas mangée (champ Item vidé = baie mangée)
   const noBelch = (m, c) => m.name === "Belch" && /berry|baie/i.test(c.ai.item || "");
-  // statut sans effet sur notre Pokémon (type, talent ou champ) : l'IA considère la capacité inutile
-  const AT_FOE = list("Thunder Wave|Stun Spore|Glare|Sleep Powder|Spore|Hypnosis|Sing|Grass Whistle|Lovely Kiss|Dark Void|Yawn|Will-O-Wisp|Toxic|Poison Powder|Poison Gas|Leech Seed|Taunt|Encore|Confuse Ray|Supersonic|Sweet Kiss|Teeter Dance|Swagger|Flatter|Attract|Screech|Metal Sound|Scary Face|Fake Tears|Feather Dance|Leer|Sand Attack|Roar|Whirlwind|Mean Look|Block|Trick|Switcheroo|Disable|Soak");
-  const POWDER = list("Stun Spore|Sleep Powder|Spore|Poison Powder");
-  const SOUNDS = list("Sing|Grass Whistle|Supersonic|Screech|Metal Sound|Roar");
-  function immune(n, c) {
-    const t = c.types(c.me), is = (...x) => x.some(v => t.includes(v));
-    const breaks = ["MOLD_BREAKER", "TERAVOLT", "TURBOBLAZE"].includes(c.aiAb);
-    const ab = (...x) => !breaks && x.includes(c.myAb);
-    const f = state.field, grounded = !is("Vol") && !ab("LEVITATE");
-    if (AT_FOE.has(n)) {
-      if (ab("GOOD_AS_GOLD") || ((n === "Trick" || n === "Switcheroo") && ab("STICKY_HOLD")) || (c.aiAb === "PRANKSTER" && is("Tenebres"))) return true;
-      if (SOUNDS.has(n) && ab("SOUNDPROOF")) return true;
-      if (POWDER.has(n) && (is("Plante") || ab("OVERCOAT") || /safety goggles|lunettes filtre/i.test(c.me.item || ""))) return true;
-      if ((POWDER.has(n) || n === "Leech Seed" || n === "Grass Whistle") && ab("SAP_SIPPER")) return true;
-    }
-    const para = PARA.has(n), sleep = SLEEP.has(n), burn = n === "Will-O-Wisp", poison = ["Toxic", "Poison Powder", "Poison Gas"].includes(n);
-    if (!para && !sleep && !burn && !poison) return false;
-    if (f.terrain === "brumeux" && grounded) return true;
-    if (ab("PURIFYING_SALT", "COMATOSE") || (ab("LEAF_GUARD") && f.weather === "soleil")) return true;
-    if (para) return is("Electrik") || ab("LIMBER") || (n === "Thunder Wave" && (is("Sol") || ab("VOLT_ABSORB", "LIGHTNING_ROD", "MOTOR_DRIVE")));
-    if (sleep) return ab("INSOMNIA", "VITAL_SPIRIT", "SWEET_VEIL") || (f.terrain === "electrik" && grounded);
-    if (burn) return is("Feu") || ab("WATER_VEIL", "WATER_BUBBLE", "FLASH_FIRE", "THERMAL_EXCHANGE");
-    return (c.aiAb !== "CORROSION" && is("Acier", "Poison")) || ab("IMMUNITY", "PASTEL_VEIL");
-  }
-
-  // capacité qui échouerait dans la situation actuelle : l'IA ne la choisit pas
   const WEATHER = { "Sunny Day": "soleil", "Rain Dance": "pluie", "Sandstorm": "sable", "Hail": "neige" };
   const TERRAIN = { "Electric Terrain": "electrik", "Grassy Terrain": "herbu", "Psychic Terrain": "psy", "Misty Terrain": "brumeux" };
-  const CONFUSE = list("Confuse Ray|Supersonic|Sweet Kiss|Teeter Dance|Swagger|Flatter");
-  const ALLY = list("Coaching|Helping Hand|Follow Me|Rage Powder|Heal Pulse|Ally Switch|Role Play");
-  function unusable(m, c) {
-    const n = m.name, f = state.field, own = sides[1], item = c.ai.item || "";
-    const types = c.types(c.ai), myTypes = c.types(c.me), asleep = c.ai.status === "slp";
-    if (noBelch(m, c) || ALLY.has(n)) return true;
-    if (n === "Dream Eater" || n === "Nightmare") return c.me.status !== "slp";
-    if (n === "Sleep Talk" || n === "Snore") return !asleep;
-    if (n === "First Impression" || n === "Mat Block") return !opt.first;
-    if (n === "Poltergeist") return !c.me.item;
-    if (n === "Stuff Cheeks") return !/berry|baie/i.test(item);
-    if (n === "Fling") return !item;
-    if (n === "Natural Gift") return !/berry|baie/i.test(item);
-    if (n === "Steel Roller") return !f.terrain || f.terrain === "none";
-    if (n === "Burn Up") return !types.includes("Feu");
-    if (n === "Endeavor") { const a = getResolvedStats(c.ai), b = getResolvedStats(c.me); return !!a && !!b && a.hp * c.aiHp >= b.hp * c.myHp; }
-    if (n === "Aurora Veil") return f.weather !== "neige" || own.aurora;
-    if (n === "Reflect") return own.reflect;
-    if (n === "Light Screen") return own.lightscreen;
-    if (n === "Tailwind") return own.tailwind;
-    if (n === "Trick Room") return !!f.trick;
-    if (WEATHER[n]) return f.weather === WEATHER[n];
-    if (TERRAIN[n]) return f.terrain === TERRAIN[n];
-    if (n === "Leech Seed") return sides[0].seed || myTypes.includes("Plante");
-    if (CONFUSE.has(n)) return c.myAb === "OWN_TEMPO";
-    if (n === "Attract") return c.myAb === "OBLIVIOUS";
-    if (n === "Mean Look" || n === "Block") return myTypes.includes("Spectre");
-    if (n === "Aromatherapy" || n === "Heal Bell") return !c.ai.status;
-    return false;
+  // Barème aligné sur rnbcalc.sylmar.dev (réécrit ici) : score = bonus de dégâts + bonus propres à la capacité, qui s'additionnent.
+  const BOOSTS = list("Power-Up Punch|Swords Dance|Howl|Stuff Cheeks|Barrier|Acid Armor|Iron Defense|Cotton Guard|Charge Beam|Tail Glow|Nasty Plot|Cosmic Power|Bulk Up|Calm Mind|Dragon Dance|Coil|Hone Claws|Quiver Dance|Shift Gear|Shell Smash|Growth|Work Up|Curse|No Retreat");
+  const OFFSET = list("Dragon Dance|Shift Gear|Swords Dance|Howl|Sharpen|Meditate|Hone Claws|Charge Beam|Power-Up Punch|Growth");
+  const HEALS = list("Recover|Slack Off|Heal Order|Soft-Boiled|Roost|Strength Sap|Milk Drink|Shore Up");
+  const SUNHEAL = list("Morning Sun|Synthesis|Moonlight");
+  const PARA2 = list("Thunder Wave|Stun Spore|Nuzzle|Glare|Zap Cannon");
+  const SLEEP2 = list("Yawn|Dark Void|Grass Whistle|Sing|Hypnosis|Sleep Powder");
+  const POW = list("Cotton Spore|Magic Powder|Poison Powder|Powder|Rage Powder|Sleep Powder|Spore|Stun Spore");
+
+  function facts(c) {
+    const max = (getResolvedStats(c.ai) || {}).hp || 0, cur = c.mine.find(m => m.r);
+    const hp = cur ? cur.r.defCurrentHp : max;
+    const dmgMax = m => !m.r || m.r.immune ? 0 : EXPL.includes(m.name) ? Math.floor(m.r.max / 2) : m.r.max;
+    const roll = Math.max(0, ...c.mine.filter(m => !m.status).map(dmgMax));
+    const full = c.aiHp >= 1, endures = full && (c.aiAb === "STURDY" || /sash|ceinture force/i.test(c.ai.item || ""));
+    const item = c.ai.item ? CALC_ITEMS[c.ai.item] || c.ai.item : "";
+    return { max, hp, roll, endures, item, pct: Math.trunc(c.aiHp * 100), myPct: Math.trunc(c.myHp * 100),
+      dead: roll >= hp && !endures, twoHit: roll * 2 >= hp };
   }
 
-  // "votre Pokémon peut KO l'IA" : ne compte pas si Fermeté ou Ceinture Force la sauvent
-  const koFirst = c => c.dead && !(c.aiHp >= 1 && (c.aiAb === "STURDY" || /sash|ceinture force/i.test(c.ai.item || "")));
-  const CONTRARY_MOVES = ["Overheat", "Leaf Storm", "Superpower"];
+  // Probabilité que l'IA se soigne (k = part des PV rendus)
+  function recoverRate(k, c, q) {
+    const back = Math.trunc(q.max * k);
+    if (c.aiSt === "tox" || q.roll >= back) return 0;
+    if (c.faster) {
+      const can = q.roll >= q.hp;
+      if (can) return q.roll >= Math.min(q.hp + back, q.max) ? 0 : 1;
+      return q.pct <= 40 ? 1 : q.pct < 66 ? .5 : 0;
+    }
+    return q.pct < 50 ? 1 : q.pct < 70 ? .75 : 0;
+  }
 
-  // score d'une capacité pour un tirage ; best = capacité aux dégâts maximaux
-  function score(m, c, best, notes, rolled) {
-    const n = m.name, x = () => chance(.8) ? 6 : 8;
-    if (unusable(m, c) || (m.status && immune(n, c))) return -20;
-    if (n === "Counter" || n === "Mirror Coat") {
-      const cat = n === "Counter" ? "Physique" : "Spéciale";
-      const immune = c.types(c.me).includes(n === "Counter" ? "Spectre" : "Tenebres");
-      const full = c.aiHp >= 1 && (c.aiAb === "STURDY" || /sash|ceinture force/i.test(c.ai.item || ""));
-      if (immune || (c.dead && !full) || !c.mine.some(m => !m.status && m.info.cat === cat)) return -20;
-      const only = c.mine.every(m => !m.status && m.info.cat === cat);
-      let s = 6 + (c.dead && full && only ? 2 : 0);
-      if (!c.dead && only && chance(.8)) s += 2;
-      if (c.faster && chance(.25)) s -= 1;
-      if (c.mine.some(m => m.status) && chance(.25)) s -= 1;
-      return s;
-    }
-    if (!m.status && !OFF.has(n)) {
+  // dégâts : { hd: 0 ou 6/8, ko: bonus de mise K.O. }
+  function score(m, c, q, dm, notes) {
+    const n = m.name, f = state.field, side = sides[0], own = sides[1];
+    const base = dm.hd + dm.ko, st = c.meSt, dmg = !!m.r && !m.r.immune && m.r.max > 0 && !(opt.magnet && m.info.type === "Sol");
+    const mt = c.types(c.me), at = c.types(c.ai), is = (...x) => x.some(v => mt.includes(v));
+    let s = base, touched = false;
+    const add = (v, p = 1) => { touched = true; if (p >= 1 || chance(p)) s += v; };
+    const myMove = (...x) => c.mine.some(a => x.includes(a.name));
+    const split = cat => c.mine.some(a => !a.status && a.info.cat === cat);
+    const incap = st === "slp" || st === "frz", seesKill = c.theirs.some(a => a.r && a.r.koNow);
+
+    if (n === "Pain Split" || (n === "Endeavor" && !(m.r && m.r.max > 0))) return -20;
+    if (noBelch(m, c) || (m.status && c.myAb === "GOOD_AS_GOLD")) return -20;
+    if (!m.status && n !== "Counter" && n !== "Mirror Coat") {
       if (!m.r) { notes.add(n + ": damage not computed"); return 6; }
-      if (m.r.immune || (opt.magnet && m.info.type === "Sol")) return -20;
-      const ko = rolled && n !== "Explosion" && n !== "Self-Destruct" && n !== "Rollout" && n !== "Final Gambit";
-      const pct = v => v, koBonus = ko ? (c.faster ? 6 : 3) + (["MOXIE", "BEAST_BOOST", "CHILLING_NEIGH", "GRIM_NEIGH"].includes(c.aiAb) ? 1 : 0) : 0;
-      let s = best ? x() + koBonus : koBonus;
-      if (!best && ko) s = x() + koBonus;
-      if (best && HICRIT.has(n) && typeMultiplier(m.info.type, c.types(c.me)) > 1 && chance(.5)) s += 1;
-      if (TRAP.has(n)) s = x() + koBonus;
-      // Anti-Air / Myria-Flèches : +6, cumulé avec le bonus de la plus puissante
-      if ((n === "Smack Down" || n === "Thousand Arrows") && !opt.grounded && (c.types(c.me).includes("Vol") || c.myAb === "LEVITATE")) s += 6;
-      if (!best && SPEEDDROP.has(n)) s = !c.faster ? (["CONTRARY", "CLEAR_BODY", "WHITE_SMOKE"].includes(c.myAb) ? 5 : 6) : 5;
-      if (!best && (ATKDROP.has(n) || SPADROP.has(n))) s = !["CONTRARY", "CLEAR_BODY", "WHITE_SMOKE"].includes(c.myAb) && (ATKDROP.has(n) ? c.physical : c.special) ? 6 : 5;
-      if (n === "Acid Spray") s += 6;
-      if (n === "Fake Out") s = opt.first && c.myAb !== "INNER_FOCUS" && c.myAb !== "SHIELD_DUST" ? 9 : -20;
-      if (n === "Rollout") s = 7;
-      if (PRIO.has(n) && n !== "Fake Out" && c.dead && !c.faster) s += 11;
-      if (n === "Pursuit") s += ko ? 10 : c.myHp < .2 ? 10 : c.myHp < .4 && chance(.5) ? 8 : 0, s += c.faster ? 3 : 0;
-      if (n === "Sucker Punch" && opt.sucker && chance(.5)) s -= 20;
-      if (["Explosion", "Self-Destruct", "Misty Explosion"].includes(n)) {
-        const p = c.aiHp < .1 ? [10, .8] : c.aiHp < .33 ? [8, .7] : c.aiHp < .66 ? [7, .5] : [7, .05];
-        s = chance(p[1]) ? p[0] : 0;
-        if (opt.aiLast && !opt.meLast) s = -20;
-        else if (opt.aiLast && opt.meLast) s -= 1;
-      }
-      // Contestation : ces attaques qui ne sont ni la plus forte ni un KO comptent comme un boost
-      if (!best && !ko && c.aiAb === "CONTRARY" && CONTRARY_MOVES.includes(n)) {
-        const def = n === "Superpower" && c.physical && !c.special, idle = c.me.status === "slp" || c.me.status === "frz";
-        s = 6 + (idle ? (def ? (chance(.95) ? 2 : 0) : 3) : 0);
-      }
-      return pct(s);
+      if (!dmg) return -20;
     }
-    // Poing Boost / Rayon Chargé sont des attaques : sans effet sur un type immunisé
-    if (OFF.has(n) && m.r && m.r.immune) return -20;
-    const mySide = sides[0], st = c.me.status;
-    const boost = () => (c.dead ? -20 : 0);
-    if (n === "Stealth Rock" || n === "Spikes" || n === "Toxic Spikes") {
-      if ((n === "Stealth Rock" && mySide.sr) || (n === "Spikes" && mySide.spikes >= 3) || (n === "Toxic Spikes" && mySide.tspikes >= 2)) return -20;
-      let s = opt.first ? (chance(.25) ? 8 : 9) : (chance(.25) ? 6 : 7);
-      return (n === "Spikes" && mySide.spikes) || (n === "Toxic Spikes" && mySide.tspikes) ? s - 1 : s;
+    const prio = PRIO.has(n) || (n === "Grassy Glide" && f.terrain === "herbu");
+    if (prio && !c.faster && q.dead && dmg) add(11);
+    if (PRIO.has(n) && f.terrain === "psy") add(-40);
+    if (TRAP.has(n) && dmg) { add(6); add(2, .2); }
+    if (HICRIT.has(n) && dmg && typeMultiplier(m.info.type, mt) > 1) add(1, .5);
+    const noDrop = ["CONTRARY", "CLEAR_BODY", "WHITE_SMOKE"].includes(c.myAb);
+    if (SPEEDDROP.has(n) && base === 0 && dmg) add(!noDrop && !c.faster ? 6 : 5);
+    if (["Skitter Smack", "Trop Kick", "Snarl", "Mystical Fire", "Breaking Swipe"].includes(n) && base === 0) {
+      const phys = n === "Trop Kick" || n === "Breaking Swipe";
+      add(!noDrop && split(phys ? "Physique" : "Spéciale") && dmg ? 6 : 5);
     }
-    if (n === "Sticky Web") return opt.first ? (chance(.25) ? 9 : 12) : (chance(.25) ? 6 : 9);
+    if (n === "Acid Spray" && dmg) add(6);
+    if (n === "Future Sight") add(dmg ? (c.faster && q.dead ? 8 : 6) : -20);
+    if (n === "Relic Song") add(/pirouette/i.test(c.ai.species || "") ? -20 : 10);
+    if (n === "Sucker Punch" && opt.sucker) add(-20, .5);
+    if (n === "Pursuit") {
+      if (dm.ko) add(10); else if (q.myPct < 20) add(10); else if (q.myPct < 40) add(8, .5);
+      if (c.faster) add(3);
+    }
+    if (n === "Fell Stinger" && dm.ko) { add((c.faster ? 21 : 15) - base); add(2, .2); }
+    if (n === "Rollout") add(7);
+    if (n === "Fake Out") add(opt.first && c.myAb !== "SHIELD_DUST" && c.myAb !== "INNER_FOCUS" && dmg ? 9 : -40);
+    if (EXPL.includes(n)) {
+      if (!dmg || (opt.aiLast && !opt.meLast)) add(-40);
+      else if (q.pct < 10) add(10); else if (q.pct < 33) add(8, .7); else if (q.pct < 66) add(7, .5); else add(7, .05);
+      if (opt.aiLast && opt.meLast) add(-1);
+    }
+    if (n === "Flame Charge" && base === 0 && !c.faster && dmg) add(6);
+    if ((n === "Smack Down" || n === "Thousand Arrows") && !opt.grounded && (is("Vol") || c.myAb === "LEVITATE")) add(6);
+    if (n === "Dragon Tail" && q.dead) add(-20);
+    if (n === "Metal Burst") add(6);
+    if (n === "Burn Up" && !at.includes("Feu")) add(-20);
+    if (n === "Meteor Beam") add(q.item === "Power Herb" ? 9 : -20);
+
+    if (n === "Stealth Rock") { if (side.sr) add(-40); else { add(opt.first ? 8 : 6); add(1, .75); } }
+    if (n === "Spikes" || n === "Toxic Spikes") {
+      const layers = n === "Spikes" ? side.spikes : side.tspikes;
+      if (layers >= (n === "Spikes" ? 3 : 2)) add(-40);
+      else { add(opt.first ? 8 : 6); add(1, .75); if (layers) add(-1); }
+    }
+    if (n === "Sticky Web") { add(opt.first ? 9 : 6); add(3, .75); }
     if (PROT.includes(n)) {
-      let s = 6 + (st || opt.protUp ? 1 : 0) - (c.ai.status || opt.protDown ? 2 : 0) - (opt.first ? 1 : 0);
-      if (opt.prot2 || (opt.prot1 && chance(.5))) s -= 20;
-      return s;
+      const bad = x => ["brn", "psn", "tox"].includes(x);
+      const chip = c.aiSt === "brn" ? q.max / 16 : c.aiSt === "psn" ? q.max / 8 : c.aiSt === "tox" ? q.max / 16 : 0;
+      const sand = f.weather === "sable" && !at.some(t => ["Roche", "Acier", "Sol"].includes(t)) ? q.max / 16 : 0;
+      if (opt.prot2 || Math.trunc(chip) + Math.trunc(sand) >= q.hp) add(-20);
+      else {
+        add(6 - (opt.protDown || bad(c.aiSt) ? 2 : 0) + (opt.protUp || bad(st) ? 1 : 0) - (opt.first ? 1 : 0));
+        if (opt.prot1) add(-20, .5);
+      }
     }
-    if (PARA.has(n)) {
-      if (st) return -20;
-      const good = (!c.faster && c.mySpe / 4 < c.aiSpe) || opt.charmed || has(c, "Hex");
-      return good ? (chance(.5) ? 8 : 7) : (chance(.5) ? 7 : 6);
+    if (n === "Imprison") add(!opt.imprisoned && c.theirs.some(a => myMove(a.name)) ? 9 : -20);
+    if (n === "Baton Pass") add(opt.aiLast ? -20 : own.sub || Object.values(c.ai.stages || {}).some(v => v > 0) ? 14 : 0);
+    if (n === "Tailwind") add(own.tailwind ? -40 : c.faster ? 5 : 9);
+    if (n === "Trick Room") add(f.trick ? -20 : c.faster ? 5 : 10);
+    if (n === "Helping Hand" || n === "Follow Me") add(-6);
+    if (n === "Coaching") add(-20);
+    if (n === "Final Gambit") add(c.faster && q.hp > (c.theirs.find(a => a.r) || { r: {} }).r.defCurrentHp ? 8 : c.faster && q.dead ? 7 : 6);
+    if (TERRAIN[n]) add(!f.terrain || f.terrain === "none" ? (q.item === "Terrain Extender" ? 9 : 8) : -40);
+    if (WEATHER[n] && f.weather === WEATHER[n]) add(-40);
+    if (n === "Reflect" || n === "Light Screen") {
+      if (n === "Reflect" ? own.reflect : own.lightscreen) add(-40);
+      else {
+        if (split(n === "Reflect" ? "Physique" : "Spéciale")) { if (q.item === "Light Clay") add(1); add(1, .5); }
+        add(6);
+      }
     }
-    if (SLEEP.has(n)) {
-      if (st) return -20;
-      let s = 6;
-      if (!c.theirs.some(m => m.r && m.r.koNow) && chance(.25)) s += (c.theirs.some(m => m.name === "Dream Eater" || m.name === "Nightmare") && !c.mine.some(m => m.name === "Sleep Talk" || m.name === "Snore") ? 1 : 0) + (c.theirs.some(m => m.name === "Hex") ? 1 : 0);
-      return s;
+    if (n === "Aurora Veil" && own.aurora) add(-40);
+    if (n === "Substitute") {
+      if (c.myAb === "INFILTRATOR" || q.pct <= 50 || own.sub) add(-40);
+      else { add(6 + (st === "slp" ? 2 : 0) + (side.seed && c.faster ? 2 : 0) - (c.mine.some(a => SOUND.has(a.name)) ? 8 : 0)); add(-1, .5); }
     }
-    if (n === "Will-O-Wisp") return st ? -20 : 6 + (chance(.37) ? (c.physical ? 1 : 0) + (c.theirs.some(m => m.name === "Hex") ? 1 : 0) : 0);
-    if (n === "Toxic" || n === "Poison Powder" || n === "Poison Gas") {
-      if (st) return -20;
-      const extra = !c.theirs.some(m => m.r && m.r.koNow) && c.myHp > .2 && chance(.38) && (has(c, "Hex", "Venom Drench") || c.aiAb === "MERCILESS") && !c.mine.some(m => !m.status);
-      return extra ? 8 : 6;
+    if (n === "Memento") {
+      if (opt.aiLast) add(-40); else if (q.pct < 10) add(16);
+      else { add(6); add(q.pct < 33 ? 8 : 7, q.pct < 33 ? .7 : q.pct < 66 ? .5 : .05); }
+    }
+    if (PARA2.has(n)) {
+      const good = (!c.faster && c.aiSpe > Math.trunc(c.mySpe / 4)) || has(c, "Hex") || opt.charmed;
+      if (st || (m.info.type === "Electrik" && is("Sol")) || c.myAb === "LIMBER" || is("Electrik")) add(-20); else add(good ? 8 : 7);
+      add(-1, .5);
+    }
+    if (n === "Will-O-Wisp") {
+      if (st || is("Feu")) add(-20);
+      else { add(6); add((has(c, "Hex") ? 1 : 0) + (split("Physique") ? 1 : 0), .37); }
     }
     if (n === "Trick" || n === "Switcheroo") {
-      const item = c.ai.item ? CALC_ITEMS[c.ai.item] || c.ai.item : "";
-      if (["Flame Orb", "Toxic Orb", "Black Sludge"].includes(item)) return chance(.5) ? 6 : 7;
-      return ["Iron Ball", "Lagging Tail", "Sticky Barb"].includes(item) ? 7 : 5;
+      if (["Toxic Orb", "Flame Orb", "Black Sludge"].includes(q.item)) { add(6); add(1, .5); }
+      else add(["Iron Ball", "Lagging Tail", "Sticky Barb"].includes(q.item) ? 7 : 5);
     }
-    if (["Agility", "Rock Polish", "Autotomize"].includes(n)) return c.faster ? -20 : 7;
-    if ((OFF.has(n) || DEF.has(n) || n === "Stuff Cheeks") && !(n === "Curse" && c.types(c.ai).includes("Spectre"))) {
-      if (koFirst(c)) return -20;
-      if (c.myAb === "UNAWARE" && !["Power-Up Punch", "Swords Dance", "Howl"].includes(n)) return -20;
-      // boosts sans règle propre : score de base seulement
-      if (["Power-Up Punch", "Charge Beam", "Growth", "Stuff Cheeks"].includes(n)) return 6;
-      let def = DEF.has(n);
-      if (["Coil", "Bulk Up", "No Retreat", "Curse"].includes(n)) def = c.physical && !c.special;
-      if (["Calm Mind", "Quiver Dance"].includes(n)) def = c.special && !c.physical;
-      const idle = st === "slp" || st === "frz", g = c.ai.stages || {};
-      let s = 6 + (idle ? (def ? (chance(.95) ? 2 : 0) : 3) : 0);
-      if ((n === "Cosmic Power" || n === "Stockpile") && ((g.def || 0) < 2 || (g.spd || 0) < 2)) s += 2;
-      if (!c.faster && c.twoHit) s -= 5;
-      return s;
-    }
-    if (n === "Rest") {
-      if (c.aiHp >= 1 || ["INSOMNIA", "VITAL_SPIRIT"].includes(c.aiAb)) return -20;
-      const inc = Math.max(0, ...c.mine.filter(m => m.r && !m.r.immune).map(m => m.r.max / m.r.defHp));
-      const heal = c.ai.status !== "tox" && inc < 1 && (c.faster ? c.aiHp < .4 || (c.aiHp < .66 && chance(.5)) : c.aiHp < .5 || (c.aiHp < .7 && chance(.75)));
-      if (!heal) return 5;
-      return /lum|chesto|prine|maron/i.test(c.ai.item || "") || has(c, "Sleep Talk", "Snore") || ["SHED_SKIN", "EARLY_BIRD"].includes(c.aiAb) || (c.aiAb === "HYDRATION" && state.field.weather === "pluie") ? 8 : 7;
-    }
-    if (n === "Belly Drum") {
-      if (c.aiHp <= .5) return -20;
-      const max = (getResolvedStats(c.ai) || {}).hp || 0;
-      const left = c.aiHp * max - Math.floor(max / 2) + (/sitrus/i.test(c.ai.item || "") ? Math.floor(max / 4) : 0);
-      if (st === "slp" || st === "frz") return 9;
-      return c.mine.some(m => m.r && !m.r.immune && m.r.max >= left) ? 4 : 8;
-    }
-    if (n === "Focus Energy" || n === "Laser Focus") {
-      if (["SHELL_ARMOR", "BATTLE_ARMOR"].includes(c.myAb) || (n === "Focus Energy" && sides[1].focus)) return -20;
-      return ["SUPER_LUCK", "SNIPER"].includes(c.aiAb) || /scope lens|lentilscope/i.test(c.ai.item || "") || c.theirs.some(m => HICRIT.has(m.name)) ? 7 : 6;
-    }
-    if (TERRAIN[n]) return /terrain extender|champ.duit/i.test(c.ai.item || "") ? 9 : 8;
-    if (HEAL.has(n)) {
-      if (c.aiHp >= 1) return -20;
-      const inc = Math.max(0, ...c.mine.filter(m => m.r && !m.r.immune).map(m => m.r.max / m.r.defHp));
-      let heal = false;
-      if (c.ai.status !== "tox" && inc < .5) {
-        if (c.faster) heal = (c.dead && inc < c.aiHp + .5) || (!c.dead && (c.aiHp < .4 || (c.aiHp < .66 && chance(.5))));
-        else heal = c.aiHp < .5 || (c.aiHp < .7 && chance(.75));
+    if (SLEEP2.has(n)) {
+      if (["INSOMNIA", "VITAL_SPIRIT", "SWEET_VEIL"].includes(c.myAb) || st || f.terrain === "electrik" || f.terrain === "brumeux") add(-20);
+      else {
+        add(6);
+        if (!seesKill) add(1 + (has(c, "Dream Eater", "Nightmare") && !myMove("Snore", "Sleep Talk") ? 1 : 0) + (has(c, "Hex") ? 1 : 0), .25);
       }
-      return (heal ? 7 : 5) - (c.aiHp > .85 ? 6 : 0);
     }
-    if (n === "Tailwind") return c.faster ? 5 : 9;
-    // Vol Magnétik : absent du document, valeurs reprises du calculateur de sylmar
-    if (n === "Magnet Rise") return opt.risen ? -20 : c.faster && c.mine.some(m => m.info.type === "Sol" && !m.status) ? 8 : 5;
-    if (n === "Trick Room") return c.faster ? 5 : 10;
-    if (n === "Taunt") return opt.taunted ? -20 : (c.mine.some(m => m.name === "Trick Room") && !state.field.trick) || (sides[1].aurora && c.faster && c.mine.some(m => m.name === "Defog")) ? 9 : 6;
-    if (n === "Destiny Bond") return c.faster && c.dead ? (chance(.81) ? 7 : 6) : c.faster ? 6 : (chance(.5) ? 5 : 6);
-    if (n === "Substitute") {
-      if (c.aiHp <= .5 || c.myAb === "INFILTRATOR") return -20;
-      let s = (chance(.5) ? 6 : 5) + (c.me.status === "slp" ? 2 : 0) + (sides[0].seed && c.faster ? 2 : 0);
-      if (c.mine.some(m => SOUND.has(m.name))) s -= 8;
-      return s;
+    if (n === "Toxic" || n === "Poison Gas" || n === "Poison Powder") {
+      if (st || (is("Poison", "Acier") && c.aiAb !== "CORROSION")) add(-40);
+      else {
+        add(6);
+        if (q.myPct > 20 && !seesKill && q.roll === 0 && (has(c, "Hex", "Venom Drench") || c.aiAb === "MERCILESS")) add(2, .38);
+      }
     }
+
+    const contrary = c.aiAb === "CONTRARY";
+    if (BOOSTS.has(n) && (q.dead || (!["Power-Up Punch", "Swords Dance", "Howl"].includes(n) && c.myAb === "UNAWARE"))) add(-40);
+    let off = false, def = false, bulk = false;
+    if (base === 0 && contrary) {
+      if (n === "Overheat" || n === "Leaf Storm") off = true; else if (n === "Superpower" && dmg) bulk = true;
+    } else if (base === 0) {
+      if (OFFSET.has(n)) off = !((n === "Charge Beam" || n === "Power-Up Punch") && !dmg);
+      else if (DEF.has(n)) def = true;
+    }
+    const phys = split("Physique"), spec = split("Spéciale");
+    if (["Coil", "Bulk Up", "No Retreat"].includes(n) || (n === "Curse" && !at.includes("Spectre")) || bulk) { if (phys && !spec) def = true; else off = true; }
+    else if (n === "Quiver Dance" || n === "Calm Mind") { if (spec && !phys) def = true; else off = true; }
+    const slow2 = !c.faster && q.twoHit;
+    if (off) add(6 + (incap ? 3 : 0) - (slow2 && !contrary ? 5 : 0));
+    if (def) {
+      add(6 - (slow2 && !contrary ? 5 : 0));
+      const g = c.ai.stages || {};
+      add((incap ? 2 : 0) + ((n === "Stockpile" || n === "Cosmic Power") && ((g.def || 0) < 2 || (g.spd || 0) < 2) ? 2 : 0), .95);
+    }
+    if (["Agility", "Rock Polish", "Autotomize"].includes(n)) add(c.faster ? -20 : 7);
+    if (["Tail Glow", "Nasty Plot", "Work Up"].includes(n)) add(6 + (incap ? 3 : 0) - (slow2 ? 5 : 0));
     if (n === "Shell Smash") {
       const g = c.ai.stages || {};
-      if (koFirst(c) || c.myAb === "UNAWARE" || g.atk >= 1 || g.spa >= 1) return -20;
-      const idle = st === "slp" || st === "frz";
-      // après Exuviation les défenses baissent d'un cran : dégâts reçus x1,5 (sauf Herbe Blanche si l'IA est plus rapide)
-      const k = c.faster && /white herb|herbe blanche/i.test(c.ai.item || "") ? 1 : 1.5;
-      const killed = c.mine.some(m => m.r && !m.r.immune && m.r.max * k >= m.r.defCurrentHp);
-      return 6 + (idle ? 3 : 0) + (killed ? -2 : 2);
+      // défenses baissées d'un cran : dégâts reçus x1,5, sauf Herbe Blanche ou si nous sommes déjà plus rapides
+      const k = q.item === "White Herb" || c.mySpe > c.aiSpe ? 1 : 1.5;
+      const raw = Math.max(0, ...c.mine.filter(a => !a.status && a.r && !a.r.immune).map(a => a.r.max));
+      const after = !q.endures && raw * k >= q.hp;
+      add(6 + (incap ? 3 : 0) + ((c.faster && !after) || (!c.faster && !q.dead) ? 2 : -2) - (g.atk >= 1 || g.spa >= 6 ? 20 : 0));
     }
-    if (n === "Reflect" || n === "Light Screen") {
-      const cat = n === "Reflect" ? "Physique" : "Spéciale";
-      let s = 6;
-      if (c.mine.some(m => !m.status && m.info.cat === cat) && /light clay|lumargile/i.test(c.ai.item || "")) s += (chance(.5) ? 1 : 0) + (chance(.5) ? 2 : 0);
-      return s;
+    if (n === "Belly Drum") {
+      const left = q.hp - Math.trunc(q.max / 2) + (q.item === "Sitrus Berry" ? Math.trunc(q.max / 4) : 0);
+      if ((c.ai.stages || {}).atk >= 6 || q.hp - Math.trunc(q.max / 2) <= 0) add(-40);
+      else add(incap ? 9 : (c.faster ? q.roll < left : !q.dead) ? 8 : 4);
     }
-    if (n === "Imprison") return !opt.imprisoned && c.theirs.some(a => c.mine.some(b => b.name === a.name)) ? 9 : -20;
-    if (n === "Encore") return opt.meFirst ? -20 : c.faster ? (opt.encoreGood ? 7 : 5) : (chance(.5) ? 6 : 5);
-    if (n === "Memento") {
-      if (opt.aiLast) return -20;
-      const p = c.aiHp < .1 ? [16, 1] : c.aiHp < .33 ? [14, .7] : c.aiHp < .66 ? [13, .5] : [13, .05];
-      return chance(p[1]) ? p[0] : 6;
+    if (n === "Focus Energy" || n === "Laser Focus") {
+      if ((n === "Focus Energy" && own.focus) || c.myAb === "SHELL_ARMOR" || c.myAb === "BATTLE_ARMOR" || q.dead) add(-40);
+      else add(["SUPER_LUCK", "SNIPER"].includes(c.aiAb) || q.item === "Scope Lens" || c.theirs.some(a => HICRIT.has(a.name)) ? 7 : 6);
     }
-    if (n === "Baton Pass") {
-      if (opt.aiLast) return -20;
-      return sides[1].sub || Object.values(c.ai.stages || {}).some(v => v > 0) ? 14 : 0;
+    if (n === "Destiny Bond") {
+      if (c.faster && q.dead) { add(6); add(1, .81); }
+      if (!c.faster) { add(5); add(1, .5); }
     }
-    notes.add(n + ": generic score (+6)");
-    return 6;
+    const full = q.pct >= 100;
+    let sunFallback = false, sunRate = 0;
+    if (SUNHEAL.has(n)) {
+      if (full) add(-20); else if (q.pct >= 85) add(-6);
+      else { if (f.weather === "soleil") sunRate = recoverRate(1, c, q); if (sunRate === 1) add(7); else sunFallback = true; }
+    }
+    if (HEALS.has(n) || sunFallback) {
+      if (full) add(-20); else if (q.pct >= 85) add(-6);
+      else { const r = recoverRate(.5, c, q); add(5); add(2, sunRate ? sunRate + (1 - sunRate) * r : r); }
+    }
+    if (n === "Rest") {
+      const r = recoverRate(1, c, q);
+      const good = /lum|chesto|prine|maron/i.test(c.ai.item || "") || has(c, "Sleep Talk", "Snore") || ["SHED_SKIN", "EARLY_BIRD"].includes(c.aiAb) || (c.aiAb === "HYDRATION" && f.weather === "pluie");
+      add(5); add(2, r); add(1, good ? r : 0);
+    }
+    if (n === "Taunt") add(opt.taunted ? -40 : (myMove("Trick Room") && !f.trick) || (own.aurora && c.faster && myMove("Defog")) ? 9 : 5);
+    if (n === "Encore") {
+      if (opt.meFirst) add(-40);
+      else if (c.faster) { if (opt.encoreGood) add(7); }
+      else { add(5); add(1, .5); }
+    }
+    if (n === "Counter" || n === "Mirror Coat") {
+      const cat = n === "Counter" ? "Physique" : "Spéciale";
+      const kills = q.roll >= q.hp, sturdy = (c.aiAb === "STURDY" || q.item === "Focus Sash") && full;
+      const only = c.mine.length === 4 && c.mine.every(a => !a.status && a.info.cat === cat);
+      if ((kills && !sturdy) || is(n === "Counter" ? "Spectre" : "Tenebres") || !split(cat)) add(-20);
+      else {
+        add(6 + (kills && sturdy && only ? 2 : 0));
+        if (!q.dead && only) add(2, .8);
+        if (c.faster) add(-1, .25);
+        if (c.mine.some(a => a.status)) add(-1, .25);
+      }
+    }
+    if (n === "Magnet Rise") add(opt.risen ? -40 : c.faster && c.mine.some(a => a.info.type === "Sol" && !a.status && a.r && !a.r.immune) ? 8 : 5);
+    if (n === "Sleep Talk" && c.aiSt !== "slp") add(-40);
+    if (POW.has(n) && (is("Plante") || c.myAb === "OVERCOAT" || /safety goggles|lunettes filtre/i.test(c.me.item || ""))) add(-50);
+    if (st && ["Grass Whistle", "Sleep Powder", "Lovely Kiss", "Spore"].includes(n)) add(-40);
+    if (n === "Leech Seed" && (is("Plante") || side.seed)) add(-20);
+    if (n === "First Impression" && !opt.first) add(-50);
+    if (n === "Scary Face") add(c.faster ? -20 : 6);
+    if (n === "Double Team") { add(6); if (q.item === "Bright Powder") add(1); }
+
+    // capacité de statut sans règle propre : +6
+    if (m.status && !touched && base === 0) s += 6;
+    return s;
   }
 
+  const SOLO = list("Explosion|Self-Destruct|Misty Explosion|Rollout|Final Gambit");
   function probabilities() {
     const c = context(), notes = new Set(), wins = c.theirs.map(() => 0);
     if (!c.theirs.length || !c.me.species) return null;
+    const q = facts(c);
+    const killAb = ["MOXIE", "BEAST_BOOST", "CHILLING_NEIGH", "GRIM_NEIGH"].includes(c.aiAb) ? 1 : 0;
+    const hitting = m => !m.status && !!m.r && !m.r.immune && !(opt.magnet && m.info.type === "Sol") && m.name !== "Counter" && m.name !== "Mirror Coat";
     for (let k = 0; k < N; k++) {
-      const dmg = c.theirs.map(m => !m.status && !OFF.has(m.name) && m.name !== "Counter" && m.name !== "Mirror Coat" && m.r && !m.r.immune && !NOBEST.has(m.name) && !TRAP.has(m.name) && !unusable(m, c) ? Math.min(roll(m.r.rolls), m.r.defCurrentHp) : -1);
-      const top = Math.max(...dmg);
-      const kos = c.theirs.map((m, i) => !m.status && !!m.r && !m.r.immune && (dmg[i] >= 0 ? dmg[i] : Math.max(...[].concat(m.r.rolls))) >= m.r.defCurrentHp);
-      const s = c.theirs.map((m, i) => score(m, c, dmg[i] >= 0 && (dmg[i] === top || kos[i]), notes, kos[i]));
-      const best = Math.max(...s), tied = s.map((v, i) => v === best ? i : -1).filter(i => i >= 0);
+      const dmg = c.theirs.map(m => hitting(m) ? Math.min(roll(m.r.rolls), m.r.defCurrentHp) : 0);
+      const ranked = c.theirs.map((m, i) => dmg[i] > 0 && !NOBEST.has(m.name) && !SOLO.has(m.name) && !TRAP.has(m.name) && !(!opt.first && (m.name === "Fake Out" || m.name === "First Impression")));
+      const top = Math.max(0, ...dmg.filter((d, i) => ranked[i]));
+      const tops = c.theirs.map((m, i) => ranked[i] && dmg[i] === top ? i : -1).filter(i => i >= 0);
+      // égalité de dégâts : une seule est retenue (1/2, 1/4…), sauf si elles mettent K.O.
+      let pick = tops.find((t, j) => j === tops.length - 1 || chance(.5));
+      const s = c.theirs.map((m, i) => {
+        const ko = dmg[i] > 0 && dmg[i] >= m.r.defCurrentHp && !SOLO.has(m.name);
+        const hd = i === pick || (tops.includes(i) && top >= m.r.defCurrentHp) ? (chance(.8) ? 6 : 8) : 0;
+        return score(m, c, q, { hd, ko: ko ? (c.faster || PRIO.has(m.name) ? 6 : 3) + killAb : 0 }, notes);
+      });
+      const best = Math.max(0, ...s), tied = s.map((v, i) => v === best ? i : -1).filter(i => i >= 0);
       tied.forEach(i => wins[i] += 1 / tied.length);
     }
     return { bySlot: Object.fromEntries(c.theirs.map((m, i) => [m.i, 100 * wins[i] / N])), notes: [...notes] };
