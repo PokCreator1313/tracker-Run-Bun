@@ -101,3 +101,61 @@ html[data-page="Rencontres"] #locs .loc.sel .head{pointer-events:none;font-size:
 
 /* Objet tenu, en bas à droite du Pokémon de l'équipe */
 .avec{position:relative;display:inline-block;line-height:0;flex:none}.avec img.tenu{position:absolute;right:-4px;bottom:0;width:24px;height:24px;image-rendering:pixelated;filter:drop-shadow(0 0 2px #000)}
+
+/* onglets regroupés, sans listes déroulantes */
+html.topnav[data-theme] nav{flex-direction:column!important;flex-wrap:nowrap;align-items:center;gap:8px}
+html.topnav nav .tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+html.topnav[data-theme] nav .tabs button{border:0;border-radius:10px;padding:8px 14px}
+html.topnav[data-theme] nav .tabs button.on{background:var(--ac);color:#000}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));column-gap:28px}
+.it{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.it .ic{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center}
+.it .ic img{width:36px;height:36px;image-rendering:pixelated}
+.it .tx{flex:1}.it .tx small{display:block;opacity:.65}
+.it label{display:flex;flex-direction:column;align-items:center;font-size:11px;opacity:.8}
+.it.got .tx,.it.got .ic{opacity:.45}
+
+/* combats en cartes */
+html.topnav .cb{max-width:1300px;margin:0 auto}
+.cb .cb-bar{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--card2);width:max-content;max-width:100%}
+.cb .cb-bar button{border:0;background:none;border-radius:10px;padding:7px 11px;display:flex;align-items:center;gap:6px}
+.cb .cb-bar button.on{background:var(--ac);color:#000}
+.cb .cb-bar i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.cb .cb-filtres{display:flex;gap:14px;align-items:center;margin:10px 0;flex-wrap:wrap}
+.cb-f{border:1px solid var(--line);border-radius:14px;background:var(--card2);margin:8px 0;overflow:hidden}
+.cb-f.next{border-color:var(--ac)}.cb-f.ok .cb-h{opacity:.55}
+.cb-f .cb-h{display:flex;align-items:center;gap:12px;padding:8px 14px;cursor:pointer;min-height:56px}
+.cb-f .cb-nom{flex:1}.cb-f .cb-nom b{font-size:16px}.cb-f .cb-nom small{display:block;opacity:.65}.cb-f .cb-h em{font-style:normal;font-size:12px;color:var(--ac)}
+.cb-mini img{width:40px;height:40px;image-rendering:pixelated}
+.cb-corps{display:flex;gap:10px;padding:0 10px 10px;align-items:stretch;flex-wrap:wrap}
+.cb-mons{flex:3 1 600px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.cb-mon{border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px}
+.cb-tete{display:flex;gap:8px;align-items:center}.cb-tete img{width:64px;height:64px;image-rendering:pixelated}
+.cb-mon ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;font-size:13px;flex:1;align-content:start}
+.cb-mon li i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.cb-ko input{width:100%;box-sizing:border-box;text-align:center;border:1px dashed var(--line);border-radius:8px;background:none;color:inherit;padding:8px}
+.cb-ko span{display:block;text-align:center;font-size:12px;min-height:15px}
+.cb-notes{flex:1 1 260px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--ac);border-radius:10px;padding:10px}
+.cb-notes textarea{flex:1;min-height:150px;resize:vertical;background:none;color:inherit;border:0;font:inherit;line-height:28px;background-image:repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px);outline:0}
+
+/* Pokédex */
+.dx #dx-q{flex:1 1 260px;max-width:460px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:inherit}
+.dx-types{display:flex;flex-wrap:wrap;gap:6px}
+.dx .dx-types button{background:var(--c);color:#fff;border:0;border-radius:999px;padding:5px 12px;font-weight:600;text-shadow:0 1px 2px #0008}
+.dx .dx-types button.off{opacity:.3}
+.dx-box{border:1px solid var(--line);border-radius:14px;background:var(--card2);overflow:hidden;margin-bottom:10px}
+.dx-p,.dx-m{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.dx-p img{width:64px;height:64px;image-rendering:pixelated;flex:none}
+.dx-n{flex:1}.dx-n small{display:block;opacity:.6}
+.dx-p>span{display:flex;flex-direction:column;align-items:center;width:36px}.dx span small{opacity:.65;font-size:12px}
+.dx .tot{display:flex;flex-direction:column;align-items:flex-end;min-width:60px}.dx .tot b{font-size:18px}
+.dx-m>b{width:190px;flex:none}.dx-m .d{flex:1;opacity:.75}.dx-m .c{display:flex;flex-direction:column;align-items:center;gap:3px;width:90px}
+
+/* gris doux à la place du noir pur */
+html[data-theme=noir]:root{--bg:#2b2c30;--card:#37393f;--card2:#37393f;--line:#4d5058;--txt:#fafafa;--mut:#c6c8ce}
+html[data-theme=noir] body,html[data-theme=noir] nav,html.topnav[data-theme=noir] nav{background:#2b2c30!important}
+html[data-theme=noir] nav .tabs button:not(.on){color:#fafafa!important}
+.cb input::placeholder,.cb textarea::placeholder{color:var(--mut);opacity:1}
+.cb small,.cb h2,.cb .mut{color:var(--mut);opacity:1}
+.cb button.on small{color:#000}
+.it input.sur{width:110px;flex:none}

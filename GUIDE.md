@@ -17,13 +17,16 @@
 Le script lit le jeu sans rien y modifier. La page se met à jour après chaque combat, pas pendant.
 
 ## Les rubriques
+Le menu est en haut. Quand une rubrique regroupe plusieurs pages, leurs onglets s'affichent juste en dessous.
+
 - **Accueil** : level cap, équipe et box, prochain combat, cimetière.
-- **Pokémon / Box Overview** : talents, natures, IV, vivants et morts. Les objets tenus s'affichent sur l'équipe.
-- **Leaderboard** et **Stats avancées** : KO, apparitions, boss, morts.
+- **Ma run** : talents, natures, IV, vivants et morts. Les objets tenus s'affichent sur l'équipe.
 - **Rencontres** : Pokémon possibles par zone avec leurs %. Les zones faites sont en vert (filtres « Faits » ou « Tous »).
-- **Dresseurs** et **Champions** : les équipes adverses.
+- **Pokédex** : Pokémon (types, talents, stats), attaques et talents, avec une recherche. Les descriptions sont en anglais et viennent du jeu de base : un effet modifié par Run & Bun peut différer.
+- **Combats** : **Dresseurs** affiche une carte par combat (Pokémon, attaques, K.O., notes, bouton **Calc**). Les onglets des champions gardent les tableaux de KO.
 - **Calculateur** (en anglais) : voir plus bas.
-- **Inventaire** et **Guides** : objets à récupérer et informations sur le jeu.
+- **Classements** : KO, apparitions, boss, morts.
+- **Objets** et **Guides** : objets à récupérer et informations sur le jeu.
 
 ## Le calculateur
 Ta box arrive toute seule avec niveaux, IV, natures, talents et objets tenus. Choisis un dresseur pour voir les dégâts des deux côtés.
@@ -39,6 +42,7 @@ Le Pokémon reçu a sa propre ligne et son propre numéro. Celui que tu as donn�
 
 ## Ce qui se remplit à la main
 - Les objets ramassés, les Super Bonbons et les Écailles Cœur.
+- Les notes de chaque combat (elles restent d'une partie à l'autre).
 - « Résolu sans capture » dans Rencontres si tu as raté ou fui.
 - Le bouton Vivant / Mort pour les morts d'avant l'installation.
 
@@ -65,3 +69,4 @@ Si tu recharges une sauvegarde plus ancienne (ou une savestate), le tracker reti
 - Princess Autumn : le sheet « Run & Bun Tracking Document »
 - LittleMLO : son sheet de suivi des KO
 - dekzeh et son équipe : les créateurs de Run & Bun
+- Pokémon Showdown (@pkmn/dex, licence MIT) : descriptions et sprites ; PokeAPI : les sprites d'objets manquants

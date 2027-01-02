@@ -1,12 +1,15 @@
 // menu en haut avec listes déroulantes. Ne modifie pas le tracker.
 (() => {
   const GROUPS = [
-    ['Accueil'], ['Pokémon'], ['Box Overview'], ['Leaderboard'], ['Rencontres'], ['Dresseurs'], ['Calculateur'],
-    ['Champions', SPLITS],
-    ['Stats avancées', ['Stats avancées', 'Apparitions', 'Boss', 'Cimetière', 'Archive']],
-    ['Inventaire', ['Objets', 'Candy / Scale']],
+    ['Accueil', ['Accueil']],
+    ['Ma run', ['Pokémon', 'Box Overview', 'Cimetière', 'Archive']],
+    ['Rencontres', ['Rencontres']],
+    ['Pokédex', ['Pokédex']],
+    ['Combats', ['Dresseurs', ...SPLITS]],
+    ['Calculateur', ['Calculateur']],
+    ['Classements', ['Leaderboard', 'Stats avancées', 'Apparitions', 'Boss']],
+    ['Objets', ['Objets', 'Candy / Scale']],
     ['Guides', ['Evolutions & movesets', 'Moves', 'IA', 'Bugs', 'Misc']],
-    ['Plus', []],
   ];
   const nav = document.getElementById('nav'), main = document.getElementById('main');
   let openGrp = null;
@@ -16,31 +19,21 @@
   function build() {
     const btns = new Map([...nav.querySelectorAll('button[data-tab]')].map(b => [b.dataset.tab, b]));
     if (!btns.size) return;
-    const listed = new Set(GROUPS.flatMap(([n, l]) => l || [n]));
-    const out = [];
+    const bar = document.createElement('div'); bar.className = 'tabs';
+    const sub = document.createElement('div'); sub.className = 'tabs sub';
     for (const [name, list] of GROUPS) {
-      if (!list) { if (btns.has(name)) out.push(btns.get(name)); continue; }
-      const items = (name === 'Plus' ? [...btns.keys()].filter(k => !listed.has(k)) : list).map(k => btns.get(k)).filter(Boolean);
+      const items = list.map(k => btns.get(k)).filter(Boolean);
       if (!items.length) continue;
-      const box = document.createElement('div'); box.className = 'grp' + (openGrp === name ? ' open' : '');
-      const head = document.createElement('button'); head.type = 'button'; head.dataset.grp = name;
       const cur = items.find(b => b.classList.contains('on'));
-      head.className = cur ? 'on' : '';
-      head.textContent = (cur ? `${name} · ${cur.dataset.tab}` : name) + ' ▾';
-      const menu = document.createElement('div'); menu.className = 'menu'; menu.append(...items);
-      box.append(head, menu); out.push(box);
+      const head = document.createElement('button'); head.type = 'button';
+      head.dataset.tab = (cur || items[0]).dataset.tab; head.textContent = name; head.className = cur ? 'on' : '';
+      bar.append(head);
+      if (cur && items.length > 1) sub.append(...items);
     }
-    nav.replaceChildren(...out);
-  }
-  function setOpen(name) {
-    openGrp = name;
-    nav.querySelectorAll('.grp').forEach(g => g.classList.toggle('open', g.firstChild.dataset.grp === name));
+    nav.replaceChildren(bar, ...(sub.children.length ? [sub] : []));
   }
   // capture : passe avant le gestionnaire du tracker, qui reconstruit le menu
   document.addEventListener('click', e => {
-    const head = e.target.closest('[data-grp]');
-    if (head) setOpen(openGrp === head.dataset.grp ? null : head.dataset.grp);
-    else setOpen(null);
     const a = e.target.closest('.doc a[href^="#"]');
     if (a) {
       const t = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
@@ -48,7 +41,6 @@
       if (d) { d.open = true; openDocs.add(d.dataset.k); e.preventDefault(); t.scrollIntoView(); }
     }
   }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(null); });
 
   // Bugs et IA : chaque catégorie se déplie au clic
   function fold() {
@@ -119,7 +111,7 @@
 // Allègement : colonnes des splits, réglages sous ⚙, équipe masquée sur les pages de lecture
 (() => {
   const root = document.documentElement, main = document.getElementById('main');
-  const LECTURE = ['Rencontres', 'Dresseurs', ...SPLITS, 'Evolutions & movesets', 'Moves', 'IA', 'Bugs', 'Misc'];
+  const LECTURE = ['Rencontres', 'Dresseurs', 'Pokédex', ...SPLITS, 'Evolutions & movesets', 'Moves', 'IA', 'Bugs', 'Misc'];
   let details = false;
   function apply() {
     root.dataset.page = tab;

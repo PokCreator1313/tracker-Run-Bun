@@ -331,12 +331,15 @@ const views = {
     if (!g) return nav + D.grids.Items;
     const LABEL = { collected: 'Obtenu', available: 'Dispo', used: 'Utilisé', lost: 'Perdu' };
     const flags = g.fields.filter(f => LABEL[f]), on = g.fields.includes('usedOn');
-    return nav + table([g.fields.includes('name') ? 'Objet' : 'Lieu', 'Détail', ...flags.map(f => LABEL[f]), ...(on ? ['Utilisé sur'] : [])], g.rows.map((r, i) => {
+    const slug = n => (/,/.test(n) ? n.split(',')[0] + ' berry' : n).toLowerCase().replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').replace(/^upgrade$/, 'up-grade').replace('nevermelt', 'never-melt').replace('cameruptitte', 'cameruptite');
+    // Showdown d'abord, PokeAPI pour les images qu'il n'a pas
+    const API = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/';
+    const icon = r => r.name && !['tms', 'tutors'].includes(g.key) ? `<img src="https://play.pokemonshowdown.com/sprites/itemicons/${slug(r.name)}.png" alt="" onerror="if(this.dataset.api)this.remove();else{this.dataset.api=1;this.src='${API}${slug(r.name)}.png'}">` : '';
+    return nav + `<h2>${esc(g.title)}${main(g) ? ` · ${count(g)}/${g.rows.length}` : ''}</h2><div class="items">` + g.rows.map((r, i) => {
       const k = g.key + '|' + i, c = done[k] || {};
-      return `<tr class="${c[main(g)] ? 'got' : ''}"><td><b>${esc(r.name || r.location)}</b></td><td class="wrap">${esc(r.description || [r.name && r.location, r.yield].filter(Boolean).join(' · '))}</td>` +
-        flags.map(f => `<td><input type="checkbox" data-item="${k}" data-f="${f}" ${c[f] ? 'checked' : ''}></td>`).join('') +
-        (on ? `<td><input type="text" data-item="${k}" data-f="usedOn" value="${esc(c.usedOn || '')}" placeholder="—"></td>` : '') + '</tr>';
-    }));
+      return `<div class="it ${c[main(g)] ? 'got' : ''}"><span class="ic">${icon(r)}</span><span class="tx"><b>${esc(r.name || r.location)}</b><small>${esc(r.description || [r.name && r.location, r.yield].filter(Boolean).join(' · '))}</small></span>` +
+        flags.map(f => `<label><input type="checkbox" data-item="${k}" data-f="${f}" ${c[f] ? 'checked' : ''}>${LABEL[f]}</label>`).join('') + (on ? `<input type="text" class="sur" data-item="${k}" data-f="usedOn" value="${esc(c.usedOn || '')}" placeholder="Utilisé sur…">` : '') + '</div>';
+    }).join('') + '</div>';
   },
   'Archive'() {
     const runs = store('runs') || {};
