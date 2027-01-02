@@ -123,6 +123,7 @@ const short = n => norm(n.replace(/\[.*?\]/g, ''));
 // Dresseurs que le jeu marque comme battus. Pour les noms en double (les Grunt), on les coche dans l'ordre.
 let dejaVus, dejaBattus;
 function battusEnJeu() {
+  if (store('hidden') === live.run) return new Set(); // run remise à zéro
   if (dejaVus === live.defeated) return dejaBattus;
   const set = new Set(), tous = D.splits.flatMap(s => s.trainers);
   const net = n => ' ' + n.replace(/\[.*?\]|\(.*?\)/g, '').trim().replace(/ \d+$/, '').toLowerCase(); // « Grunt 2 » s'appelle « Grunt » en jeu

@@ -15,10 +15,10 @@
     const p = pref(), i = Math.min(S.hidden ? 0 : live.badges || 0, D.splits.length - 1);
     const total = D.splits.reduce((a, s) => a + s.trainers.length, 0);
     const gagnes = D.splits.reduce((a, s, k) => a + s.trainers.filter((t, j) => beaten(S, k, j)).length, 0);
-    const battus = Math.max(gagnes, (live.defeated || []).length), pct = Math.round(100 * battus / total), morts = S.mons.filter(m => m.dead).length, alive = vivants(S);
+    const battus = S.hidden ? 0 : Math.max(gagnes, (live.defeated || []).length), pct = Math.round(100 * battus / total), morts = S.mons.filter(m => m.dead).length, alive = vivants(S);
     const top = [...S.mons].sort((a, b) => b.total - a.total || !!a.dead - !!b.dead).slice(0, 6);
     const pal = top[0];
-    const badges = live.badges || 0;
+    const badges = S.hidden ? 0 : live.badges || 0;
     const recto = `<div class="tc-corps">
       <div class="tc-perso"><img class="qui" src="https://play.pokemonshowdown.com/sprites/trainers/${p.perso}-gen3.png" alt="" onerror="this.remove()">${pal ? `<span class="pal">${sprite(pal.species)}</span>` : ''}</div>
       <div class="tc-infos"><input class="tc-nom" maxlength="14" value="${esc(p.nom)}" aria-label="Nom du dresseur">

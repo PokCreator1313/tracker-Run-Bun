@@ -60,6 +60,7 @@
     // on attend que le jeu reparte avant d'ouvrir la suivante (sauf s'il est déjà reparti)
     if (!douteux && dernier && dernier.run === r.id) s.attente = { id: r.id, key: r.key, pt: r.pt };
     ecrire(s);
+    store('hidden', r.key);
     if (dernier) window.onLive(dernier);
     render();
   }
@@ -106,7 +107,7 @@
     if (a === 'perdre') return perdre(key);
     if (a === 'continuer') { delete r.doute; r.refus = true; }
     if (a === 'gagner') { if (!confirm(`Marquer « ${r.nom} » comme gagnée ?`)) return; photo(r); r.statut = 'gagnee'; r.fin = jour(); }
-    if (a === 'rouvrir') { r.statut = 'encours'; delete r.fin; if (s.attente?.key === key) s.attente = null; }
+    if (a === 'rouvrir') { if (store('hidden') === key) store('hidden', null); r.statut = 'encours'; delete r.fin; if (s.attente?.key === key) s.attente = null; }
     if (a === 'supprimer') { if (!confirm(`Supprimer « ${r.nom} » de la liste ?`)) return; s.runs = s.runs.filter(x => x !== r); if (s.attente?.key === key) s.attente = null; }
     ecrire(s);
     if (dernier) window.onLive(dernier);
