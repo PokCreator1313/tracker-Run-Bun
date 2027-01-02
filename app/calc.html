@@ -580,14 +580,14 @@ footer { color: var(--muted); font-size: 12px; margin-top: 24px; text-align: cen
 
 </style>
 <style>
-:root { --bg:#1f1f1f; --panel:#1f1f1f; --panel-2:#2a2a2a; --border:#6b6b6b; --text:#f0f0f0; --muted:#aaa; --accent:#6d8fe0; --sel:#26365f; }
+:root { --bg:#2b2c30; --panel:#2b2c30; --panel-2:#37393f; --border:#6b6b6b; --text:#f0f0f0; --muted:#aaa; --accent:#6d8fe0; --sel:#26365f; }
 body { padding:18px; font-size:14.5px; }
 .wrap { max-width:1240px; margin:0 auto; }
 header { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:12px; }
 header h1 { margin:0; font-size:23px; }
 .tag { font-size:11px; border:1px solid var(--accent); color:var(--accent); border-radius:10px; padding:2px 8px; }
 h3 { font-size:12.5px; margin:8px 0 5px; color:var(--muted); }
-input[type=text], input[type=number], select, textarea { background:#1a1a1a; color:var(--text); border:1px solid var(--border); border-radius:3px; padding:2px 5px; font-size:13px; }
+input[type=text], input[type=number], select, textarea { background:#2b2c30; color:var(--text); border:1px solid var(--border); border-radius:3px; padding:2px 5px; font-size:13px; }
 .top { display:grid; grid-template-columns:1fr 1fr; gap:30px; }
 .mvs { display:grid; grid-template-columns:170px auto 1fr; align-items:center; gap:0 14px; }
 .mv { border:1px solid var(--border); padding:4px 8px; text-align:center; cursor:pointer; margin-top:-1px; font-weight:600; }
@@ -715,12 +715,12 @@ body.light #calc-my-box .calc-box-tile[style*="background"], body.light .calc-tr
 </style>
 <style>
 /* Couleurs et formes relevées sur rnbcalc.sylmar.dev (thème sombre) */
-:root { --bg:#1b1b1b; --panel:#1b1b1b; --panel-2:#2a2a2a; --border:#aaa; --text:#e4e4e4; --muted:#bbb; --accent:#7a9cff; --sel:#232e51; }
-body:not(.light) { background:#1b1b1b; color:#e4e4e4; font-family:Verdana, sans-serif; }
+:root { --bg:#2b2c30; --panel:#2b2c30; --panel-2:#37393f; --border:#aaa; --text:#e4e4e4; --muted:#bbb; --accent:#7a9cff; --sel:#232e51; }
+body:not(.light) { background:#2b2c30; color:#e4e4e4; font-family:Verdana, sans-serif; }
 button, input, select, textarea { font-family:inherit; }
-body:not(.light) .box { background:#2a2a2a; border:1px solid #aaa; border-radius:0; }
-body:not(.light) input[type=text], body:not(.light) input[type=number], body:not(.light) textarea { background:#1b1b1b; color:#e4e4e4; border:2px solid; border-color:#555 #ddd #ddd #555; border-radius:0; font-family:Arial, sans-serif; }
-body:not(.light) select, body:not(.light) .sp-row .calc-species-input { background:#1b1b1b; color:#e4e4e4; border:1px solid #aaa; border-radius:4px; }
+body:not(.light) .box { background:#37393f; border:1px solid #aaa; border-radius:0; }
+body:not(.light) input[type=text], body:not(.light) input[type=number], body:not(.light) textarea { background:#2b2c30; color:#e4e4e4; border:2px solid; border-color:#555 #ddd #ddd #555; border-radius:0; font-family:Arial, sans-serif; }
+body:not(.light) select, body:not(.light) .sp-row .calc-species-input { background:#2b2c30; color:#e4e4e4; border:1px solid #aaa; border-radius:4px; }
 .mv { border:1px solid #aaa; background:var(--bg); font-weight:400; }
 .mv.sel { background:var(--bg); }
 body:not(.light) .mv.main, .mv.main { background:var(--sel); border-color:#aaa; font-weight:700; }
@@ -743,7 +743,7 @@ body:not(.light) .mv.main, .mv.main { background:var(--sel); border-color:#aaa; 
 .side:not(:last-child) .layers .tg:last-of-type span { border-radius:0 8px 8px 0; }
 .side:last-child .layers .tg:first-of-type span { border-radius:0 8px 8px 0; }
 .side:last-child .layers .tg:last-of-type span { border-radius:8px 0 0 8px; }
-.calc-box-tile, .zone .calc-box-tile { border:3px solid transparent; border-radius:20%; background:#2a2a2a; }
+.calc-box-tile, .zone .calc-box-tile { border:3px solid transparent; border-radius:20%; background:#37393f; }
 .calc-trainer-pill { border-width:3px; text-shadow:0 0 3px #000, 0 0 2px #000; }
 .srow { flex-wrap:nowrap; }
 .srow label.tg, .side .layers label.tg { margin:0 0 0 -1px; width:auto; min-width:0; flex:0 0 auto; padding:0; }
@@ -2695,8 +2695,7 @@ function computeDamage(opts) {
     // Force Nature devient une vraie attaque selon le terrain (comme sylmar)
     if (move && MOVES[move.name] === "Nature Power") {
       const en = { electrik: "Thunderbolt", herbu: "Energy Ball", psy: "Psychic", brumeux: "Moonblast" }[field.terrain] || "Tri Attack";
-      move = resolveMove(MOVE_EN_FR[en]) || move;
-      opts = { ...opts, move: move.name };
+      move = resolveMove({ name: MOVE_EN_FR[en] }) || move;
     }
     if (!CALC_SPECIES[attacker.species] || !CALC_SPECIES[defender.species] || !move) return fixed(opts);
     if (move.cat === "Statut" || DIRECT_DAMAGE_MECHANIC[move.name]) return fixed(opts);
@@ -2721,15 +2720,25 @@ function computeDamage(opts) {
     // Dégâts : un tableau de 16 tirages par coup, ou un seul tableau à multiplier par le nombre de coups.
     let raw = typeof res.damage === "number" ? [res.damage] : res.damage;
     let rolls = Array.isArray(raw[0]) ? raw[0].map((_, i) => raw.reduce((s, h) => s + h[i], 0)) : raw.slice();
+    // Triple Axel / Triple Kick : rnbcalc affiche trois coups à la puissance moyenne (40 / 20),
+    // mais son IA additionne les coups 20 + 40 + 60 (aiRolls).
+    let aiRolls;
+    const triple = { "Triple Axel": ["Ice Punch", "Ice", 40], "Triple Kick": ["Sky Uppercut", "Fighting", 20] }[en];
+    if (triple && res.damage) {
+      const hit = bp => S.calculate(g8, a.clone(), d.clone(), new S.Move(g8, triple[0], {
+        isCrit: !!field.crit, ability: abilityName(attacker), item: itemName(attacker.item), overrides: { basePower: bp, type: triple[1], category: "Physical" },
+      }), f.clone()).damage;
+      const mid = hit(triple[2]), all = [1, 2, 3].map(n => hit(n * triple[2] / (en === "Triple Axel" ? 2 : 1)));
+      if (Array.isArray(mid)) rolls = mid.map(v => v * 3);
+      if (all.every(Array.isArray)) aiRolls = all[0].map((_, i) => all.reduce((sum, h) => sum + h[i], 0));
+    }
+    // Attaques à plusieurs coups : total affiché, avec 3 coups pour les 2 à 5 (5 avec Multi-Coups).
     const multi = MULTI_HIT_MOVES[move.name];
-    let one = null; // dégâts d'un seul coup : c'est ce que sylmar affiche
     if (multi && !multi.ramp) {
-      let lo = multi.min, hi = multi.max;
-      if (abilityName(attacker) === "Skill Link" && !multi.noSkillLink && !multi.fixed) lo = hi;
-      const per = Array.isArray(raw[0]) ? raw[0] : raw;
-      one = per;
-      rolls = per.map((v, i) => v * (lo === hi ? lo : Math.round(lo + (hi - lo) * i / (per.length - 1 || 1))));
-      notes.push(lo === hi ? `${hi} coups : dégâts totaux.` : `${lo} à ${hi} coups : dégâts totaux.`);
+      const skill = abilityName(attacker) === "Skill Link" && !multi.noSkillLink;
+      const n = multi.min === multi.max ? multi.min : skill ? multi.max : 3;
+      rolls = (Array.isArray(raw[0]) ? raw[0] : raw).map(v => v * n);
+      notes.push(`${n} coups : dégâts totaux.`);
     }
     const min = Math.min(...rolls), max = Math.max(...rolls);
     if (!max) return { immune: true, rolls: [0], min: 0, max: 0, minPct: 0, maxPct: 0, notes: ["Aucun dégât."] };
@@ -2742,7 +2751,7 @@ function computeDamage(opts) {
     }
     try { notes.unshift(res.desc()); } catch (e) { /* description facultative */ }
     return {
-      one: one && [pct(Math.min(...one), hp), pct(Math.max(...one), hp)],
+      aiRolls,
       rolls, min, max, minPct: pct(min, hp), maxPct: pct(max, hp), minPctCurrent: pct(min, cur), maxPctCurrent: pct(max, cur),
       defHp: hp, defCurrentHp: cur, effectiveness: typeMultiplier(move.type, CALC_SPECIES[defender.species].types), notes,
       hitsToKo: Math.ceil(cur / max), hitsToKoMin: Math.ceil(cur / min), koNow, koNowGuaranteed,
@@ -4706,7 +4715,7 @@ computeDamage = function (opts) {
   if (!entry && !chip && !toxic && !D.sub) return r;
 
   const rolls = r.rolls;
-  const min = Math.min(...rolls), top = Math.max(...rolls), pct = (v, of) => Math.round(1000 * v / of) / 10;
+  const min = Math.min(...rolls), top = Math.max(...rolls), pct = (v, of) => Math.floor(1000 * v / of) / 10;
   const hp = Math.max(1, r.defCurrentHp - entry);
   const survives = hp === max && (ability === "STURDY" || enItem(defender.item) === "Focus Sash");
   const turns = d => {
@@ -4791,14 +4800,15 @@ const monName = m => enSpecies(m.species) || "?";
 
 // Dégâts de recul, en % des PV max de l'attaquant. Affichés même avec Tête de Roc.
 const RECOIL = { "Take Down": 1/4, "Submission": 1/4, "Wild Charge": 1/4, "Head Charge": 1/4,
-  "Double-Edge": 1/3, "Brave Bird": 1/3, "Flare Blitz": 1/3, "Wood Hammer": 1/3, "Volt Tackle": 1/3, "Wave Crash": 1/3,
+  "Double-Edge": .33, "Brave Bird": .33, "Flare Blitz": .33, "Wood Hammer": .33, "Volt Tackle": .33, "Wave Crash": .33,
   "Head Smash": 1/2, "Light of Ruin": 1/2 };
 function recoilText(mon, name, r) {
   const f = name && RECOIL[enMove(name)], s = f && getResolvedStats(mon);
   if (!s || !r.rolls) return "";
   const rolls = [].concat(r.rolls).map(x => Math.min(x, r.defCurrentHp));
-  const pc = d => Math.round(Math.max(1, Math.floor(d * f)) / s.hp * 1000) / 10;
-  return `<small class="recoil">${pc(Math.min(...rolls))} - ${pc(Math.max(...rolls))}% recoil</small>`;
+  const pc = d => Math.floor(d * f * 1000 / s.hp + 1e-9) / 10;   // comme rnbcalc
+  const hi = Math.max(...rolls), lo = hi >= r.defCurrentHp ? hi : Math.min(...rolls);   // KO possible : rnbcalc n'affiche que le recul maximal
+  return `<small class="recoil">${pc(lo)} - ${pc(hi)}% recoil</small>`;
 }
 // PV repris (capacités à drain) et chute (High Jump Kick), écrits comme sylmar
 const DRAIN = { "Absorb": .5, "Mega Drain": .5, "Giga Drain": .5, "Drain Punch": .5, "Horn Leech": .5, "Leech Life": .5, "Dream Eater": .5, "Parabolic Charge": .5, "Draining Kiss": .75, "Oblivion Wing": .75 };
@@ -4814,7 +4824,7 @@ function renderTop(ms) {
   const mon = ms === "atk" ? state.attacker : state.defender;
   const rows = movesetArr(ms).map((s, i) => {
     const r = computeForSlot(ms, i), ok = r && !r.error;
-    const pct = !ok ? "—" : r.immune ? "0%" : r.one ? `${r.one[0]} - ${r.one[1]}%` : `${r.minPct} - ${r.maxPct}%`;
+    const pct = !ok ? "—" : r.immune ? "0%" : `${r.minPct} - ${r.maxPct}%`;
     const ko = !ok || r.immune ? "" : r.koNowGuaranteed ? "guaranteed OHKO" : r.koNow ? "possible OHKO" : `${r.hitsToKo}HKO`;
     const sel = i === activeSlotOf(ms), main = sel && shownDir === ms;
     return `<label class="mv${sel ? " sel" : ""}${main ? " main" : ""}"><input type="radio" class="calc-slot-radio" name="active-slot-${ms}" data-ms="${ms}" data-idx="${i}" ${sel ? "checked" : ""}><span>${s.name ? enMove(s.name) : "—"}</span></label>
@@ -4990,7 +5000,7 @@ computeDamage = function (opts) {
   const g = o.field && o.field.genders;
   if (g && !r.error && !r.immune && abilityIdByFrName(o.attacker.ability) === "RIVALRY" && g[0] !== "—" && g[1] !== "—") {
     const m = g[0] === g[1] ? 1.25 : 0.75, rolls = r.rolls.map(v => Math.floor(v * m)), min = Math.min(...rolls), max = Math.max(...rolls);
-    r = Object.assign({}, r, { rolls, min, max, minPct: Math.round(1000 * min / r.defHp) / 10, maxPct: Math.round(1000 * max / r.defHp) / 10, koNow: max >= r.defCurrentHp, koNowGuaranteed: min >= r.defCurrentHp });
+    r = Object.assign({}, r, { rolls, min, max, minPct: Math.floor(1000 * min / r.defHp) / 10, maxPct: Math.floor(1000 * max / r.defHp) / 10, koNow: max >= r.defCurrentHp, koNowGuaranteed: min >= r.defCurrentHp });
   }
   return r;
 };
@@ -5610,15 +5620,6 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
 
   // codes de statut du calculateur -> codes courts utilisés par le barème
   const STAT = { brulure: "brn", paralysie: "par", poison: "psn", poison_grave: "tox", sommeil: "slp", gel: "frz" };
-  // capacité à 2-5 coups : l'IA la compte comme 3 coups (l'affichage garde la fourchette complète)
-  function threeHits(r, key, mon) {
-    const h = MULTI_HIT_MOVES[key];
-    if (!r || r.error || r.immune || !h || h.ramp || h.min === h.max || (mon.abilityActive !== false && abilityIdByFrName(mon.ability) === "SKILL_LINK" && !h.noSkillLink && !h.fixed)) return r;
-    const n = r.rolls.length - 1 || 1;
-    const rolls = r.rolls.map((v, i) => v / Math.round(h.min + (h.max - h.min) * i / n) * 3), max = Math.max(...rolls), min = Math.min(...rolls);
-    return { ...r, rolls, max, min, koNow: max >= r.defCurrentHp, hitsToKoMin: Math.ceil(r.defCurrentHp / max) };
-  }
-
   function context() {
     const ai = state.defender, me = state.attacker, f = state.field;
     const spe = (m, side) => { const s = getResolvedStats(m); return s ? displayStat(m, "spe", s, side) : 0; };
@@ -5627,7 +5628,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     const ab = m => m.abilityActive === false ? null : abilityIdByFrName(m.ability);
     const moves = s => movesetArr(s).map((slot, i) => {
       if (!slot.name) return null;
-      const key = findMoveByLooseName(slot.name) || slot.name, info = CALC_MOVES[key] || {}, r = threeHits(computeForSlot(s, i), key, s === "def" ? ai : me);
+      const key = findMoveByLooseName(slot.name) || slot.name, info = CALC_MOVES[key] || {}, r0 = computeForSlot(s, i), r = r0 && r0.aiRolls ? { ...r0, rolls: r0.aiRolls, min: Math.min(...r0.aiRolls), max: Math.max(...r0.aiRolls) } : r0;
       return { i, name: enMove(slot.name), info, r: r && !r.error ? r : null, // comme sylmar : Force Nature compte comme une attaque ; Riposte et Dégommage comme des statuts
         status: STATUS0.has(enMove(slot.name)) || (info.cat === "Statut" && !(enMove(slot.name) === "Nature Power" && r && r.max > 0)) };
     }).filter(Boolean);
