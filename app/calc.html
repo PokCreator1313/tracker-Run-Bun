@@ -2038,7 +2038,7 @@ function computeDamage(opts) {
         notes.push(`Dégâts fixes : ${dmg}.`);
         break;
       case "level":
-        dmg = attacker.level;
+        dmg = attacker.level * (abilityIdByFrName(attacker.ability) === "PARENTAL_BOND" ? 2 : 1);
         notes.push(`Dégâts = niveau de l'attaquant : ${dmg}.`);
         break;
       case "half_target_hp":
@@ -2064,8 +2064,8 @@ function computeDamage(opts) {
     dmg = Math.max(0, Math.min(dmg, defCurrentHp));
     return {
       rolls: [dmg], min: dmg, max: dmg,
-      minPct: Math.min(100, +(100 * dmg / defHp).toFixed(1)),
-      maxPct: Math.min(100, +(100 * dmg / defHp).toFixed(1)),
+      minPct: Math.min(100, Math.floor(1000 * dmg / defHp) / 10),
+      maxPct: Math.min(100, Math.floor(1000 * dmg / defHp) / 10),
       defHp, defCurrentHp,
       minPctCurrent: Math.min(100, +(100 * dmg / defCurrentHp).toFixed(1)),
       maxPctCurrent: Math.min(100, +(100 * dmg / defCurrentHp).toFixed(1)),
@@ -2595,8 +2595,8 @@ function computeDamage(opts) {
   const max = Math.max(...rolls);
   // Pas de plafond à 100% : on veut voir l'overkill exact (comme sur Showdown),
   // ex. 246.1-295.3% quand le coup dépasse largement les PV de la cible.
-  const minPct = +(100 * min / defHp).toFixed(1);
-  const maxPct = +(100 * max / defHp).toFixed(1);
+  const minPct = Math.floor(1000 * min / defHp) / 10;
+  const maxPct = Math.floor(1000 * max / defHp) / 10;
   const minPctCurrent = +(100 * min / defCurrentHp).toFixed(1);
   const maxPctCurrent = +(100 * max / defCurrentHp).toFixed(1);
   const hitsToKo = max > 0 ? Math.ceil(defCurrentHp / max) : Infinity;
@@ -2691,7 +2691,13 @@ function computeDamage(opts) {
   const fixed = computeDamage;
   computeDamage = function (opts) {
     const { attacker, defender, field = {} } = opts;
-    const move = resolveMove(opts.move);
+    let move = resolveMove(opts.move);
+    // Force Nature devient une vraie attaque selon le terrain (comme sylmar)
+    if (move && MOVES[move.name] === "Nature Power") {
+      const en = { electrik: "Thunderbolt", herbu: "Energy Ball", psy: "Psychic", brumeux: "Moonblast" }[field.terrain] || "Tri Attack";
+      move = resolveMove(MOVE_EN_FR[en]) || move;
+      opts = { ...opts, move: move.name };
+    }
     if (!CALC_SPECIES[attacker.species] || !CALC_SPECIES[defender.species] || !move) return fixed(opts);
     if (move.cat === "Statut" || DIRECT_DAMAGE_MECHANIC[move.name]) return fixed(opts);
     const a = pokemon(attacker, "atk"), d = pokemon(defender, "def");
@@ -2716,16 +2722,18 @@ function computeDamage(opts) {
     let raw = typeof res.damage === "number" ? [res.damage] : res.damage;
     let rolls = Array.isArray(raw[0]) ? raw[0].map((_, i) => raw.reduce((s, h) => s + h[i], 0)) : raw.slice();
     const multi = MULTI_HIT_MOVES[move.name];
+    let one = null; // dégâts d'un seul coup : c'est ce que sylmar affiche
     if (multi && !multi.ramp) {
       let lo = multi.min, hi = multi.max;
       if (abilityName(attacker) === "Skill Link" && !multi.noSkillLink && !multi.fixed) lo = hi;
       const per = Array.isArray(raw[0]) ? raw[0] : raw;
+      one = per;
       rolls = per.map((v, i) => v * (lo === hi ? lo : Math.round(lo + (hi - lo) * i / (per.length - 1 || 1))));
       notes.push(lo === hi ? `${hi} coups : dégâts totaux.` : `${lo} à ${hi} coups : dégâts totaux.`);
     }
     const min = Math.min(...rolls), max = Math.max(...rolls);
     if (!max) return { immune: true, rolls: [0], min: 0, max: 0, minPct: 0, maxPct: 0, notes: ["Aucun dégât."] };
-    const pct = (v, of) => Math.round(1000 * v / of) / 10;
+    const pct = (v, of) => Math.floor(1000 * v / of) / 10; // tronqué, comme sylmar
     let koNow = max >= cur, koNowGuaranteed = min >= cur;
     const ab = abilityName(defender);
     if (koNow && cur === hp && hp > 1 && !multi && (itemName(defender.item) === "Focus Sash" || ab === "Sturdy")) {
@@ -2734,6 +2742,7 @@ function computeDamage(opts) {
     }
     try { notes.unshift(res.desc()); } catch (e) { /* description facultative */ }
     return {
+      one: one && [pct(Math.min(...one), hp), pct(Math.max(...one), hp)],
       rolls, min, max, minPct: pct(min, hp), maxPct: pct(max, hp), minPctCurrent: pct(min, cur), maxPctCurrent: pct(max, cur),
       defHp: hp, defCurrentHp: cur, effectiveness: typeMultiplier(move.type, CALC_SPECIES[defender.species].types), notes,
       hitsToKo: Math.ceil(cur / max), hitsToKoMin: Math.ceil(cur / min), koNow, koNowGuaranteed,
@@ -4791,15 +4800,25 @@ function recoilText(mon, name, r) {
   const pc = d => Math.round(Math.max(1, Math.floor(d * f)) / s.hp * 1000) / 10;
   return `<small class="recoil">${pc(Math.min(...rolls))} - ${pc(Math.max(...rolls))}% recoil</small>`;
 }
+// PV repris (capacités à drain) et chute (High Jump Kick), écrits comme sylmar
+const DRAIN = { "Absorb": .5, "Mega Drain": .5, "Giga Drain": .5, "Drain Punch": .5, "Horn Leech": .5, "Leech Life": .5, "Dream Eater": .5, "Parabolic Charge": .5, "Draining Kiss": .75, "Oblivion Wing": .75 };
+function extraText(mon, name, r) {
+  const n = name && enMove(name), f = DRAIN[n], s = f && getResolvedStats(mon);
+  if (n === "High Jump Kick" || n === "Jump Kick") return `<small class="recoil">50% crash damage</small>`;
+  if (!s || !r.rolls) return "";
+  const rolls = [].concat(r.rolls).map(x => Math.min(x, r.defCurrentHp));
+  const pc = d => Math.floor(Math.round(d * f) / s.hp * 1000) / 10;
+  return `<small class="recoil">${pc(Math.min(...rolls))} - ${pc(Math.max(...rolls))}% recovered</small>`;
+}
 function renderTop(ms) {
   const mon = ms === "atk" ? state.attacker : state.defender;
   const rows = movesetArr(ms).map((s, i) => {
     const r = computeForSlot(ms, i), ok = r && !r.error;
-    const pct = !ok ? "—" : r.immune ? "0%" : `${r.minPct} - ${r.maxPct}%`;
+    const pct = !ok ? "—" : r.immune ? "0%" : r.one ? `${r.one[0]} - ${r.one[1]}%` : `${r.minPct} - ${r.maxPct}%`;
     const ko = !ok || r.immune ? "" : r.koNowGuaranteed ? "guaranteed OHKO" : r.koNow ? "possible OHKO" : `${r.hitsToKo}HKO`;
     const sel = i === activeSlotOf(ms), main = sel && shownDir === ms;
     return `<label class="mv${sel ? " sel" : ""}${main ? " main" : ""}"><input type="radio" class="calc-slot-radio" name="active-slot-${ms}" data-ms="${ms}" data-idx="${i}" ${sel ? "checked" : ""}><span>${s.name ? enMove(s.name) : "—"}</span></label>
-      <span class="pct">${pct}${ok && !r.immune ? recoilText(mon, s.name, r) : ""}</span><span class="ko ${r && r.koNow ? "now" : ""}">${ko}</span>`;
+      <span class="pct">${pct}${ok && !r.immune ? recoilText(mon, s.name, r) + extraText(mon, s.name, r) : ""}</span><span class="ko ${r && r.koNow ? "now" : ""}">${ko}</span>`;
   }).join("");
   document.getElementById(`top-${ms}`).innerHTML = `<h3>${monName(mon)}'s moves</h3><div class="mvs">${rows}</div>`;
 }
@@ -5574,8 +5593,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     ["prot1", "AI protected last turn", c => has(c, ...PROT)],
     ["prot2", "AI protected last two turns", c => has(c, ...PROT)],
   ];
-  const N = 20000;
-  const list = s => new Set(s.split("|"));
+    const list = s => new Set(s.split("|"));
   const TRAP = list("Whirlpool|Fire Spin|Sand Tomb|Magma Storm|Infestation|Wrap|Bind");
   const NOBEST = list("Future Sight|Relic Song|Meteor Beam");
   const SPEEDDROP = list("Electroweb|Icy Wind|Low Sweep|Mud Shot|Rock Tomb|Bulldoze");
@@ -5610,7 +5628,8 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     const moves = s => movesetArr(s).map((slot, i) => {
       if (!slot.name) return null;
       const key = findMoveByLooseName(slot.name) || slot.name, info = CALC_MOVES[key] || {}, r = threeHits(computeForSlot(s, i), key, s === "def" ? ai : me);
-      return { i, name: enMove(slot.name), info, r: r && !r.error ? r : null, status: info.cat === "Statut" };
+      return { i, name: enMove(slot.name), info, r: r && !r.error ? r : null, // comme sylmar : Force Nature compte comme une attaque ; Riposte et Dégommage comme des statuts
+        status: STATUS0.has(enMove(slot.name)) || (info.cat === "Statut" && !(enMove(slot.name) === "Nature Power" && r && r.max > 0)) };
     }).filter(Boolean);
     const mine = moves("atk"), theirs = moves("def");
     const hit = mine.filter(m => m.r && !m.r.immune);
@@ -5632,14 +5651,17 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
   // Barème aligné sur rnbcalc.sylmar.dev (réécrit ici) : score = bonus de dégâts + bonus propres à la capacité, qui s'additionnent.
   const BOOSTS = list("Power-Up Punch|Swords Dance|Howl|Stuff Cheeks|Barrier|Acid Armor|Iron Defense|Cotton Guard|Charge Beam|Tail Glow|Nasty Plot|Cosmic Power|Bulk Up|Calm Mind|Dragon Dance|Coil|Hone Claws|Quiver Dance|Shift Gear|Shell Smash|Growth|Work Up|Curse|No Retreat");
   const OFFSET = list("Dragon Dance|Shift Gear|Swords Dance|Howl|Sharpen|Meditate|Hone Claws|Charge Beam|Power-Up Punch|Growth");
-  const HEALS = list("Recover|Slack Off|Heal Order|Soft-Boiled|Roost|Strength Sap|Milk Drink|Shore Up");
+  const HEALS = list("Recover|Slack Off|Heal Order|Soft-Boiled|Roost|Strength Sap");
+  const STATUS0 = list("Counter|Fling");
+  // puissance 0 dans les données : ne comptent pas comme attaque physique/spéciale du joueur
+  const NOBP = list("Electro Ball|Metal Burst|Endeavor|Bide|Seismic Toss|Punishment|Flail|Reversal|Gyro Ball|Magnitude|Heat Crash|Heavy Slam|Present|Natural Gift|Beat Up|Fissure|Guillotine|Horn Drill|Super Fang|Low Kick|Sheer Cold|Final Gambit|Mirror Coat|Nature's Madness|Psywave|Night Shade|Dragon Rage|Sonic Boom|Spit Up|Trump Card|Grass Knot|Wring Out|Pain Split|Return|Counter|Fling|Frustration");
   const SUNHEAL = list("Morning Sun|Synthesis|Moonlight");
   const PARA2 = list("Thunder Wave|Stun Spore|Nuzzle|Glare|Zap Cannon");
   const SLEEP2 = list("Yawn|Dark Void|Grass Whistle|Sing|Hypnosis|Sleep Powder");
   const POW = list("Cotton Spore|Magic Powder|Poison Powder|Powder|Rage Powder|Sleep Powder|Spore|Stun Spore");
 
   function facts(c) {
-    const max = (getResolvedStats(c.ai) || {}).hp || 0, cur = c.mine.find(m => m.r);
+    const max = (getResolvedStats(c.ai) || {}).hp || 0, cur = c.mine.find(m => m.r && m.r.defCurrentHp);
     const hp = cur ? cur.r.defCurrentHp : max;
     const dmgMax = m => !m.r || m.r.immune ? 0 : EXPL.includes(m.name) ? Math.floor(m.r.max / 2) : m.r.max;
     const roll = Math.max(0, ...c.mine.filter(m => !m.status).map(dmgMax));
@@ -5666,17 +5688,23 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     const n = m.name, f = state.field, side = sides[0], own = sides[1];
     const base = dm.hd + dm.ko, st = c.meSt, dmg = !!m.r && !m.r.immune && m.r.max > 0 && !(opt.magnet && m.info.type === "Sol");
     const mt = c.types(c.me), at = c.types(c.ai), is = (...x) => x.some(v => mt.includes(v));
+    // ev : bonus possibles [valeur, probabilité], indépendants entre eux
     let s = base, touched = false;
-    const add = (v, p = 1) => { touched = true; if (p >= 1 || chance(p)) s += v; };
+    const ev = [], add = (v, p = 1) => { touched = true; if (p >= 1) s += v; else if (p > 0 && v) ev.push([v, p]); };
+    const out = () => {
+      let d = new Map([[s, 1]]);
+      for (const [v, p] of ev) { const n = new Map(); for (const [k, w] of d) { n.set(k + v, (n.get(k + v) || 0) + w * p); n.set(k, (n.get(k) || 0) + w * (1 - p)); } d = n; }
+      return d;
+    };
     const myMove = (...x) => c.mine.some(a => x.includes(a.name));
-    const split = cat => c.mine.some(a => !a.status && a.info.cat === cat);
-    const incap = st === "slp" || st === "frz", seesKill = c.theirs.some(a => a.r && a.r.koNow);
+    const split = cat => c.mine.some(a => !a.status && a.info.cat === cat && !NOBP.has(a.name));
+    const incap = st === "slp" || st === "frz", seesKill = dm.seesKill;
 
-    if (n === "Pain Split" || (n === "Endeavor" && !(m.r && m.r.max > 0))) return -20;
-    if (noBelch(m, c) || (m.status && c.myAb === "GOOD_AS_GOLD")) return -20;
+    if (n === "Pain Split" || (n === "Endeavor" && !(m.r && m.r.max > 0))) return new Map([[-20, 1]]);
+    if ((m.status && c.myAb === "GOOD_AS_GOLD")) return new Map([[-20, 1]]);
     if (!m.status && n !== "Counter" && n !== "Mirror Coat") {
-      if (!m.r) { notes.add(n + ": damage not computed"); return 6; }
-      if (!dmg) return -20;
+      if (!m.r) { notes.add(n + ": damage not computed"); return new Map([[6, 1]]); }
+      if (!dmg) return new Map([[-20, 1]]);
     }
     const prio = PRIO.has(n) || (n === "Grassy Glide" && f.terrain === "herbu");
     if (prio && !c.faster && q.dead && dmg) add(11);
@@ -5694,10 +5722,10 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     if (n === "Relic Song") add(/pirouette/i.test(c.ai.species || "") ? -20 : 10);
     if (n === "Sucker Punch" && opt.sucker) add(-20, .5);
     if (n === "Pursuit") {
-      if (dm.ko) add(10); else if (q.myPct < 20) add(10); else if (q.myPct < 40) add(8, .5);
+      if (m.r && m.r.max >= m.r.defCurrentHp) add(10); // « peut mettre K.O. » sur le meilleur tirage else if (q.myPct < 20) add(10); else if (q.myPct < 40) add(8, .5);
       if (c.faster) add(3);
     }
-    if (n === "Fell Stinger" && dm.ko) { add((c.faster ? 21 : 15) - base); add(2, .2); }
+    if (n === "Fell Stinger" && m.r && m.r.max >= m.r.defCurrentHp) { add((c.faster ? 21 : 15) - base); add(2, .2); }
     if (n === "Rollout") add(7);
     if (n === "Fake Out") add(opt.first && c.myAb !== "SHIELD_DUST" && c.myAb !== "INNER_FOCUS" && dmg ? 9 : -40);
     if (EXPL.includes(n)) {
@@ -5848,13 +5876,13 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     if (n === "Counter" || n === "Mirror Coat") {
       const cat = n === "Counter" ? "Physique" : "Spéciale";
       const kills = q.roll >= q.hp, sturdy = (c.aiAb === "STURDY" || q.item === "Focus Sash") && full;
-      const only = c.mine.length === 4 && c.mine.every(a => !a.status && a.info.cat === cat);
+      const only = c.mine.length === 4 && c.mine.every(a => !a.status && a.info.cat === cat && !NOBP.has(a.name));
       if ((kills && !sturdy) || is(n === "Counter" ? "Spectre" : "Tenebres") || !split(cat)) add(-20);
       else {
         add(6 + (kills && sturdy && only ? 2 : 0));
         if (!q.dead && only) add(2, .8);
         if (c.faster) add(-1, .25);
-        if (c.mine.some(a => a.status)) add(-1, .25);
+        if (c.mine.length < 4 || c.mine.some(a => a.status)) add(-1, .25); // case vide = statut chez sylmar
       }
     }
     if (n === "Magnet Rise") add(opt.risen ? -40 : c.faster && c.mine.some(a => a.info.type === "Sol" && !a.status && a.r && !a.r.immune) ? 8 : 5);
@@ -5868,32 +5896,61 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
 
     // capacité de statut sans règle propre : +6
     if (m.status && !touched && base === 0) s += 6;
-    return s;
+    return out();
   }
 
   const SOLO = list("Explosion|Self-Destruct|Misty Explosion|Rollout|Final Gambit");
+  // Calcul exact : toutes les combinaisons de tirages de dégâts, puis toutes les combinaisons de scores.
   function probabilities() {
     const c = context(), notes = new Set(), wins = c.theirs.map(() => 0);
     if (!c.theirs.length || !c.me.species) return null;
     const q = facts(c);
     const killAb = ["MOXIE", "BEAST_BOOST", "CHILLING_NEIGH", "GRIM_NEIGH"].includes(c.aiAb) ? 1 : 0;
     const hitting = m => !m.status && !!m.r && !m.r.immune && !(opt.magnet && m.info.type === "Sol") && m.name !== "Counter" && m.name !== "Mirror Coat";
-    for (let k = 0; k < N; k++) {
-      const dmg = c.theirs.map(m => hitting(m) ? Math.min(roll(m.r.rolls), m.r.defCurrentHp) : 0);
-      const ranked = c.theirs.map((m, i) => dmg[i] > 0 && !NOBEST.has(m.name) && !SOLO.has(m.name) && !TRAP.has(m.name) && !(!opt.first && (m.name === "Fake Out" || m.name === "First Impression")));
-      const top = Math.max(0, ...dmg.filter((d, i) => ranked[i]));
-      const tops = c.theirs.map((m, i) => ranked[i] && dmg[i] === top ? i : -1).filter(i => i >= 0);
-      // égalité de dégâts : une seule est retenue (1/2, 1/4…), sauf si elles mettent K.O.
-      let pick = tops.find((t, j) => j === tops.length - 1 || chance(.5));
+    // 1. pour chaque tirage : qui est « la plus forte » et qui met K.O.
+    const dists = c.theirs.map(m => {
+      const d = new Map();
+      const rolls = hitting(m) ? [].concat(m.r.rolls).map(v => Math.min(v, m.r.defCurrentHp)) : [0];
+      rolls.forEach(v => d.set(v, (d.get(v) || 0) + 1 / rolls.length));
+      return [...d];
+    });
+    const cases = new Map();
+    const walk = (i, dmg, p) => {
+      if (i < dists.length) { for (const [v, w] of dists[i]) { dmg[i] = v; walk(i + 1, dmg, p * w); } return; }
+      const ranked = c.theirs.map((m, j) => dmg[j] > 0 && !NOBEST.has(m.name) && !SOLO.has(m.name) && !TRAP.has(m.name) && !(!opt.first && (m.name === "Fake Out" || m.name === "First Impression")));
+      const top = Math.max(0, ...dmg.filter((d, j) => ranked[j]));
+      const tops = c.theirs.map((m, j) => ranked[j] && dmg[j] === top ? j : -1).filter(j => j >= 0);
+      const kos = c.theirs.map((m, j) => dmg[j] > 0 && dmg[j] >= m.r.defCurrentHp && !SOLO.has(m.name));
+      // égalité : toutes les attaques au maximum reçoivent le bonus, comme sylmar
+      const best = c.theirs.map((m, j) => tops.includes(j));
+      const key = best.map(Number).join("") + kos.map(Number).join("");
+      const cur = cases.get(key);
+      if (cur) cur.p += p; else cases.set(key, { best, kos, p });
+    };
+    walk(0, [], 1);
+    // 2. scores de chaque capacité dans chaque cas, puis chance d'être au maximum (partagé en cas d'égalité)
+    const memo = new Map();
+    for (const { best, kos, p } of cases.values()) {
+      const seesKill = kos.some(Boolean);
       const s = c.theirs.map((m, i) => {
-        const ko = dmg[i] > 0 && dmg[i] >= m.r.defCurrentHp && !SOLO.has(m.name);
-        const hd = i === pick || (tops.includes(i) && top >= m.r.defCurrentHp) ? (chance(.8) ? 6 : 8) : 0;
-        return score(m, c, q, { hd, ko: ko ? (c.faster || PRIO.has(m.name) ? 6 : 3) + killAb : 0 }, notes);
+        const key = i + ":" + +best[i] + +kos[i] + +seesKill;
+        if (!memo.has(key)) {
+          const ko = kos[i] ? (c.faster || PRIO.has(m.name) ? 6 : 3) + killAb : 0, d = new Map();
+          for (const [hd, w] of best[i] ? [[6, .8], [8, .2]] : [[0, 1]])
+            for (const [v, x] of score(m, c, q, { hd, ko, seesKill }, notes)) d.set(v, (d.get(v) || 0) + x * w);
+          memo.set(key, [...d]);
+        }
+        return memo.get(key);
       });
-      const best = Math.max(0, ...s), tied = s.map((v, i) => v === best ? i : -1).filter(i => i >= 0);
-      tied.forEach(i => wins[i] += 1 / tied.length);
+      const vals = [];
+      const pick = (i, w) => {
+        if (i < s.length) { for (const [v, x] of s[i]) { vals[i] = v; pick(i + 1, w * x); } return; }
+        const top = Math.max(0, ...vals), tied = vals.map((v, j) => v === top ? j : -1).filter(j => j >= 0);
+        tied.forEach(j => wins[j] += w / tied.length);
+      };
+      pick(0, p);
     }
-    return { bySlot: Object.fromEntries(c.theirs.map((m, i) => [m.i, 100 * wins[i] / N])), notes: [...notes] };
+    return { bySlot: Object.fromEntries(c.theirs.map((m, i) => [m.i, 100 * wins[i]])), notes: [...notes] };
   }
 
   const base = renderTop;
@@ -5904,7 +5961,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     const rows = box.querySelectorAll("label.mv");
     if (p) rows.forEach((row, i) => {
       const ko = row.nextElementSibling.nextElementSibling, v = p.bySlot[i];
-      const tag = document.createElement("b"); tag.className = "ai-pct"; tag.textContent = v === undefined ? "" : v.toFixed(v > 0 && v < 1 ? 1 : 0) + "%";
+      const tag = document.createElement("b"); tag.className = "ai-pct"; tag.textContent = v === undefined ? "" : v.toFixed(2) + "%";
       // comme sylmar : boutons à gauche de l'attaque, pourcentage de l'IA juste après les dégâts
       const pct = row.nextElementSibling, tools = document.createElement("span"); tools.className = "ai-tools";
       tools.append(...[...pct.querySelectorAll(".add-btn, .crit-btn")].sort(b => b.classList.contains("add-btn") ? -1 : 1));
@@ -5912,7 +5969,7 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
     });
     box.querySelector(".mvs").classList.toggle("ai", !!p);
     const bar = document.createElement("div"); bar.className = "ai-bar";
-    bar.innerHTML = p ? `<span>Bold %: chance the AI picks the move (estimate).</span>${state.field.multiTarget ? "<span>Double battle: 1v1 only, target and partner are not taken into account.</span>" : ""}
+    bar.innerHTML = p ? `<span>Bold %: chance the AI picks the move.</span>${state.field.multiTarget ? "<span>Double battle: 1v1 only, target and partner are not taken into account.</span>" : ""}
       ${(c => OPTIONS.filter(o => o[2](c)).map(([k, label]) => `<label><input type="checkbox" data-ai="${k}" ${opt[k] ? "checked" : ""}> ${label}</label>`).join(""))(context())}${p.notes.map(n => `<small>${n}</small>`).join("")}`
       : "";
     box.append(bar);
