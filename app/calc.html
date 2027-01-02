@@ -764,7 +764,7 @@ body:not(.light) .mv.main, .mv.main { background:var(--sel); border-color:#aaa; 
 #calc-my-box > :not(.calc-box-tile), #box2 > :not(.calc-box-tile), #trash > :not(.calc-box-tile), #calc-my-team > :not(.calc-trainer-pill) { grid-column:1 / -1; }
 
 /* Moins contrasté : bordures douces et champs plats (thème sombre) */
-body:not(.light) { --border:#4d4d4d; --text:#d6d6d6; --muted:#a0a0a0; color:#d6d6d6; }
+body:not(.light) { --border:#4d4d4d; --text:#d6d6d6; --muted:#b0b0b0; color:#d6d6d6; }
 body:not(.light) .box { border-color:#454545; border-radius:8px; }
 body:not(.light) input[type=text], body:not(.light) input[type=number], body:not(.light) textarea, body:not(.light) select, body:not(.light) .sp-row .calc-species-input { background:#232323; color:#d6d6d6; border:1px solid #4a4a4a; border-radius:6px; }
 body:not(.light) .mv, body:not(.light) .mv.main, body:not(.light) .pill, body:not(.light) .tg span, body:not(.light) .crit-btn.on, body:not(.light) .tg input:checked + span { border-color:#505050; }
@@ -5332,21 +5332,32 @@ renderAll();
     return { ...e, pid: m.pid, party: m.where === "party" };
   }
   function onLive(data) {
-    const mons = (data.mons || []).map(toEntry).filter(Boolean);
+    let mons = (data.mons || []).map(toEntry).filter(Boolean);
     const status = document.getElementById("imp-status");
     if (!mons.length && (data.mons || []).length) { status.textContent = "Reload the new live.lua script in mGBA."; return; }
     live = true;
+    // les morts sortent de l'équipe et de la box (même règle que le tracker : correction à la main, sinon mort enregistrée ou 0 PV)
+    let manual = {};
+    try { manual = JSON.parse(localStorage.getItem("rnb.dead." + data.run)) || {}; } catch {}
+    const deaths = new Set((data.events || []).filter(e => e.type === "death").map(e => e.pid));
+    const fainted = new Set((data.mons || []).filter(m => m.where === "party" && m.hp === 0).map(m => m.pid));
+    mons = mons.filter(m => !(m.pid in manual ? manual[m.pid] : deaths.has(m.pid) || fainted.has(m.pid)));
     const family = mons.map(m => Object.keys(LINES).find(k => LINES[k].some(n => m.species === n))).filter(Boolean);
     if (new Set(family).size === 1) { liveStarter = family[0]; localStorage.setItem("rnb_live_starter", liveStarter); }
     const sig = JSON.stringify(mons);
     if (sig !== signature && mons.length) {
       signature = sig;
       mons.sort((a, b) => b.party - a.party);
+      // on garde le Pokémon affiché, même s'il vient d'évoluer : on retrouve son pid dans l'ancienne liste
+      let old = [];
+      try { old = JSON.parse(localStorage.getItem("rnb_roster_full_v1")) || []; } catch {}
+      const shown = state.attacker.species;
+      const picked = old.find(m => m.pid === attackerPid && m.species === shown) || old.find(m => m.species === shown);
+      const cur = mons.find(m => m.pid === picked?.pid) || mons.find(m => m.species === shown) || mons[0];
       localStorage.setItem(ROSTER_KEY, mons.map(m => m.species).join("\n"));
       localStorage.setItem("rnb_roster_full_v1", JSON.stringify(mons));
       saveSelectedTeamLink([...new Set(mons.filter(m => m.party).map(m => findSpeciesByLooseName(m.species)).filter(Boolean))]);
-      const cur = mons.find(m => m.pid === attackerPid) || mons.find(m => m.species === state.attacker.species) || mons[0];
-      attackerPid = cur.pid; applyAttackerSpecies(cur.species);
+attackerPid = cur.pid; applyAttackerSpecies(cur.species);
       renderAll(); status.textContent = `● Live: ${mons.length} Pokémon from the game.`;
     }
     const now = beatenFrom(data), grew = [...now].some(i => !beaten.has(i)), onIt = now.has(selectedTrainerIdx) && !beaten.has(selectedTrainerIdx);
