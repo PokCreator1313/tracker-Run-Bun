@@ -126,7 +126,7 @@ function battusEnJeu() {
   if (store('hidden') === live.run) return new Set(); // run remise à zéro
   if (dejaVus === live.defeated) return dejaBattus;
   const set = new Set(), tous = D.splits.flatMap(s => s.trainers);
-  const net = n => ' ' + n.replace(/\[.*?\]|\(.*?\)/g, '').trim().replace(/ \d+$/, '').toLowerCase(); // « Grunt 2 » s'appelle « Grunt » en jeu
+  const net = n => ' ' + n.replace(/\[.*?\]|\(.*?\)/g, '').trim().replace(/\bgrunt\b.*$/i, 'grunt').toLowerCase(); // « Grunt 2 » ou « Grunt Jazz » s'appellent « Grunt » en jeu
   for (const d of live.defeated || []) {
     const t = tous.find(t => !set.has(t) && t.name.split('&').some(n => net(n).endsWith(net(d.name.split(" ? ")[0]))));
     if (t) set.add(t);
