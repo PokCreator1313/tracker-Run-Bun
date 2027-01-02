@@ -6,6 +6,7 @@ Page Pokémon Null (null.html) : sources et licences
 - Descriptions des attaques et talents standard : données du tracker Run & Bun (dex-data.js).
 - Calculateur de dégâts : Pokémon Null Calculator 1.2.6, parti de NathanMelons, runbuncalc et Smogon damage-calc.
   Licence AGPL-3.0 (moteur : MIT). Code source, modifications et textes des licences : dossier null-calc/.
+- Outils du calculateur (catégories, filtre, Range Calculator, mini-calculatrice, PV) : Baat01, licence MIT.
 - Site de fan, non officiel.
 
 ----

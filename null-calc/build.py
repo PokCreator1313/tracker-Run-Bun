@@ -53,6 +53,24 @@ i=s.rindex('</body>'); s=s[:i]+couleurs+s[i:]
 s=re.sub(r'(?<![\w.])(?:window\.)?history\.replaceState\(([^;]*?)\);',r'try { history.replaceState(\1); } catch (e) {}',s)
 s=s.replace('<!DOCTYPE html>','<!DOCTYPE html>\n<!-- Pokémon Null 1.2.6 Damage Calculator, projet "Null Calculator" (NathanMelons, Baat01, Porydex et contributeurs). AGPL-3.0, moteur de calcul sous licence MIT. Modifié pour le tracker : couleurs, box automatique, images, dialogues, stockage. -->',1)
 s=s.replace(' src="./porydex/index.html"','')
+# outils repris du calculateur de Baat01
+def avant(mark,txt,n=1):
+    global s
+    assert s.count(mark)>=1,mark
+    s=s.replace(mark,txt+mark,n)
+pv,frac=part('outils-pv.html').split('<!--FRACTIONS-->')
+m='<input class="percent-hp calc-trigger" value="100" />%)'
+assert s.count(m)==2,s.count(m)
+s=s.replace(m,m+pv+frac)
+i=s.index('id="header-dex-button"'); i=s.index('</button>',i)+9
+s=s[:i]+'<button type="button" class="btn btn-small app-header-tab" id="header-categories-button">Move<br>Categories</button>'+s[i:]
+i=s.index('id="megas-box2-toggle"'); i=s.index('</label>',i)+8
+s=s[:i]+part('outils-reglages.html')+s[i:]
+i=s.index('<div class="right-side-pannel'); i=s.rindex('</div>',0,i); i=s.rindex('</div>',0,i)
+s=s[:i]+part('outils-mini.html')+s[i:]
+avant('</head>','<style>'+part('outils.css')+'</style>')
+i=s.rindex('</body>')
+s=s[:i]+'<script type="text/javascript">'+(part('outils-baat01.js')+'\n</script><script type="text/javascript">'+part('outils-pv.js')).replace('\n</script><script type="text/javascript">','\x00').replace('</script','<\\/script').replace('\x00','\n</script><script type="text/javascript">')+'</script>\n'+s[i:]
 # la page du calculateur est rangée dans app/null.html
 import json
 page='../app/null.html'
