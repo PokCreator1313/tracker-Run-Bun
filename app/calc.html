@@ -2659,7 +2659,7 @@ function computeDamage(opts) {
   function pokemon(m, role) {
     const sp = CALC_SPECIES[m.species], name = SPECIES[m.species] || m.species;
     // Comme sylmar : Intimidation et Télécharge ne se déclenchent pas tout seuls, Rosée Âme = +50 %.
-    const ability = ["Intimidate", "Download"].includes(abilityName(m)) ? "No Ability" : abilityName(m);
+    const ability = ["Download"].includes(abilityName(m)) ? "No Ability" : abilityName(m);
     const dew = itemName(m.item) === "Soul Dew" && /^Lati[ao]s/.test(name);
     const item = dew ? (role === "def" ? "Assault Vest" : "Choice Specs") : itemName(m.item);
     const types = sp.types.map(t => TYPES[t] || "???");
@@ -2736,7 +2736,7 @@ function computeDamage(opts) {
     const multi = MULTI_HIT_MOVES[move.name];
     if (multi && !multi.ramp) {
       const skill = abilityName(attacker) === "Skill Link" && !multi.noSkillLink;
-      const n = multi.min === multi.max ? multi.min : skill ? multi.max : 3;
+      const n = multi.min === multi.max ? multi.min : opts.hits >= multi.min && opts.hits <= multi.max ? opts.hits : skill ? multi.max : 3;
       rolls = (Array.isArray(raw[0]) ? raw[0] : raw).map(v => v * n);
       notes.push(`${n} coups : dégâts totaux.`);
     }
@@ -2827,7 +2827,8 @@ const CONDITIONAL_ABILITIES = new Set(["FLASH_FIRE", "STAKEOUT", "PLUS", "MINUS"
 const SITUATIONAL_ABILITIES = new Set([...CONDITIONAL_ABILITIES, "INTIMIDATE", "SLOW_START"]);
 function abilityToggles(mon) { return SITUATIONAL_ABILITIES.has(abilityIdByFrName(mon.ability)); }
 function abilityChecked(mon) {
-  return CONDITIONAL_ABILITIES.has(abilityIdByFrName(mon.ability)) ? mon.abilityActive === true : mon.abilityActive !== false;
+  const id = abilityIdByFrName(mon.ability);
+  return CONDITIONAL_ABILITIES.has(id) || id === "INTIMIDATE" ? mon.abilityActive === true : mon.abilityActive !== false;
 }
 
 function blankMon(extra) {
@@ -3155,6 +3156,7 @@ function buildComputeOpts(ms, slot) {
     attacker: Object.assign({}, atkMon, { species: aSpecies }),
     defender: Object.assign({}, defMon, { species: dSpecies }),
     move: resolveSlotMove(slot),
+    hits: slot.hits,
     field: Object.assign({}, state.field, { crit: !!slot.crit, atkTailwind, defTailwind }),
   };
 }
@@ -6221,3 +6223,24 @@ try { opts.range = false; applyOpts(); } catch (e) {} // Range Compare retiré :
 </script>
 </body>
 </html>
+
+<script>(()=>{ // choix du nombre de coups pour les attaques à plusieurs coups
+  const add = () => {
+    for (const ms of ["atk", "def"]) document.querySelectorAll(`#top-${ms} .pct`).forEach((cell, i) => {
+      const slot = movesetArr(ms)[i], fr = slot && slot.name && findMoveByLooseName(slot.name), m = fr && MULTI_HIT_MOVES[fr];
+      if (!m || m.ramp || m.min === m.max || cell.textContent === "—" || cell.querySelector(".hits-sel")) return;
+      const mon = ms === "atk" ? state.attacker : state.defender;
+      const ab = mon.ability && CALC_ABILITIES[mon.ability];
+      const def = ab && ab.name === "Skill Link" && !m.noSkillLink ? m.max : 3;
+      const sel = document.createElement("select"); sel.className = "hits-sel"; sel.title = "Number of hits";
+      for (let n = m.min; n <= m.max; n++) sel.add(new Option(n + " hits", n, false, n === (slot.hits || def)));
+      sel.onchange = () => { slot.hits = +sel.value; renderResult(); };
+      sel.onclick = e => e.stopPropagation();
+      cell.prepend(sel, " ");
+    });
+  };
+  const orig = renderResult;
+  renderResult = function () { const r = orig.apply(this, arguments); add(); return r; };
+  renderResult();
+})();</script>
+<style>.hits-sel{width:auto!important;max-width:72px;font:inherit;font-size:11.5px;padding:0 2px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);}</style>
