@@ -120,6 +120,19 @@ function number(list) {
   for (const m of list) { const n = slotOf(m)?.n; m.num = n && !used.has(n) ? n : ++extra; used.add(m.num); }
 }
 const short = n => norm(n.replace(/\[.*?\]/g, ''));
+// Dresseurs que le jeu marque comme battus. Pour les noms en double (les Grunt), on les coche dans l'ordre.
+let dejaVus, dejaBattus;
+function battusEnJeu() {
+  if (dejaVus === live.defeated) return dejaBattus;
+  const set = new Set(), tous = D.splits.flatMap(s => s.trainers);
+  const net = n => ' ' + n.replace(/\[.*?\]|\(.*?\)/g, '').trim().toLowerCase();
+  for (const d of live.defeated || []) {
+    const t = tous.find(t => !set.has(t) && t.name.split('&').some(n => net(n).endsWith(net(d.name.split(" ? ")[0]))));
+    if (t) set.add(t);
+  }
+  dejaVus = live.defeated;
+  return dejaBattus = set;
+}
 const sameMon = (a, b) => a.startsWith(b) || b.startsWith(a); // « Indeedee » et « Indeedee-Female »
 // Part de l'équipe affrontée qui se retrouve chez ce dresseur (0 à 1)
 function teamScore(t, team) {
@@ -497,4 +510,4 @@ function poll() {
   s.src = 'live.js?' + Date.now(); s.onload = s.onerror = () => { s.remove(); setTimeout(poll, 1500); };
   document.body.appendChild(s);
 }
-render(); poll();
+render(); addEventListener('DOMContentLoaded', poll); // après les scripts qui suivent les runs

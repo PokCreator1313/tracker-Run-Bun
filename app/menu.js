@@ -2,13 +2,14 @@
 (() => {
   const GROUPS = [
     ['Accueil', ['Accueil']],
-    ['Ma run', ['Pokémon', 'Box Overview', 'Cimetière', 'Archive']],
-    ['Rencontres', ['Rencontres']],
-    ['Pokédex', ['Pokédex']],
+    ['Mon équipe', ['Box Overview', 'Pokémon', 'Cimetière', 'Archive']],
     ['Combats', ['Dresseurs', ...SPLITS]],
     ['Calculateur', ['Calculateur']],
-    ['Classements', ['Leaderboard', 'Stats avancées', 'Apparitions', 'Boss']],
+    ['Rencontres', ['Rencontres']],
+    ['Pokédex', ['Pokédex']],
     ['Objets', ['Objets', 'Candy / Scale']],
+    ['Classements', ['Leaderboard', 'Stats avancées', 'Apparitions', 'Boss']],
+    ['Runs', ['Runs', 'Runs perdues']],
     ['Guides', ['Evolutions & movesets', 'Moves', 'IA', 'Bugs', 'Misc']],
   ];
   const nav = document.getElementById('nav'), main = document.getElementById('main');

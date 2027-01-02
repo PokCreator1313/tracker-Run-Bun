@@ -5338,7 +5338,11 @@ renderAll();
     live = true;
     // les morts sortent de l'équipe et de la box (même règle que le tracker : correction à la main, sinon mort enregistrée ou 0 PV)
     let manual = {};
-    try { manual = JSON.parse(localStorage.getItem("rnb.dead." + data.run)) || {}; } catch {}
+    try {
+      // après un wipe, la nouvelle run d'un même dresseur a ses propres corrections
+      const suivi = JSON.parse(localStorage.getItem("rnb.suivi"))?.runs.filter(r => r.id === data.run && r.statut === "encours").at(-1);
+      manual = JSON.parse(localStorage.getItem("rnb.dead." + (suivi?.key || data.run))) || {};
+    } catch {}
     const deaths = new Set((data.events || []).filter(e => e.type === "death").map(e => e.pid));
     const fainted = new Set((data.mons || []).filter(m => m.where === "party" && m.hp === 0).map(m => m.pid));
     mons = mons.filter(m => !(m.pid in manual ? manual[m.pid] : deaths.has(m.pid) || fainted.has(m.pid)));

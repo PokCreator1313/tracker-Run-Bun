@@ -10,7 +10,7 @@
     const [nature, ability] = fin ? fin[1].split('|') : [];
     return { name, lv, item, moves, nature, ability };
   }
-  const fini = c => !c.left.length || c.values.every(v => v.v !== '');
+  const fini = c => battusEnJeu().has(c.t) || !c.left.length || c.values.every(v => v.v !== '');
   views['Dresseurs'] = S => {
     const split = D.splits[trainerSplit], cells = S.cells[trainerSplit], notes = store('notes') || {}, o = ouverts();
     const suivant = cells.findIndex(c => !fini(c) && !/\[Optional\]/.test(c.t.name));
