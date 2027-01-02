@@ -1,0 +1,42 @@
+Page Pokémon Null (null.html) : sources et licences
+
+- Données du jeu : documents officiels de Pokémon Null, par Terra et l’équipe Null (https://pokemonnull.com/).
+- Liste des dresseurs, plafonds de niveau et logo : repris d’un tracker Run & Bun / Null, avec l’accord de son auteur.
+- Calculateur de dégâts : Pokémon Null Damage Calculator par Baat01 (https://github.com/Baat01/Null-1.2-Damage-Calc), licence ci-dessous.
+- Site de fan, non officiel.
+
+----
+
+Pokémon Null 1.2.6 Damage Calculator, by Baat01: https://github.com/Baat01/Null-1.2-Damage-Calc
+Based on the nathanmelon calculator, on ForwardFeed's runbuncalc, and on the Pokémon Showdown damage calculator
+by Honko, Austin, Kris and the Smogon contributors: https://github.com/smogon/damage-calc (MIT licence, below).
+
+Changed for the tracker: colours, where the pictures come from, dialog boxes, page measurement, a link with the tracker that
+fills in your box and opens the trainer you pick, and separate saved settings. The Pokédex button opens the tracker's own
+Pokédex. The mGBA toolbar and the sound option are left out: the tracker's script fills the box. The calculation is untouched.
+
+MIT License (MIT)
+
+Copyright (c) 2013-2023 Honko and other contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------
+jQuery 1.9.1 (js/vendor.js): MIT licence. Copyright (c) 2005, 2012 jQuery Foundation, Inc. and other contributors.
+url-search-params 0.1.2 (js/vendor.js): ISC licence. Copyright (c) Andrea Giammarchi.
+Select2 3 (js/vendor.js, css/select2.css, css/select2*.png, css/select2-spinner.gif): Apache License 2.0. Copyright 2012 Igor Vaynberg.
