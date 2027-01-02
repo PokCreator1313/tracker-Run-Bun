@@ -1,0 +1,15 @@
+<style>/* Ajout du tracker : boîtes de dialogue, dans le style de la page */
+#rb-box{position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#rb-box>div{width:460px;max-width:92vw;padding:20px;border-radius:8px;background:#1e2024;color:#e4e4e4;border:1px solid #3d4046;box-shadow:0 8px 30px rgba(0,0,0,.55);font-size:16px;line-height:1.45}
+#rb-box p{margin:0 0 18px;color:inherit}
+#rb-box div div{display:flex;justify-content:flex-end;gap:8px}
+#rb-box button{min-width:84px;cursor:pointer}
+#rb-box button:last-child{background:#2b3a6b;color:#fff}
+html[data-theme=light] #rb-box>div{background:#fff;color:#222}
+html{accent-color:#2b3a6b}
+/* ce que l'original laisse aux couleurs du navigateur ou écrit en dur */
+.app-top-offset .visually-hidden{max-width:1px;max-height:1px;overflow:hidden}
+:where(html:not([data-theme=light])) :where(button){background-color:#34373d;color:#e4e4e4;border:1px solid transparent;border-radius:3px}
+:where(html:not([data-theme=light])) :where(button:hover){background-color:#45484f}
+.trainer-pok:hover{outline-color:#7a9cff}
+</style>

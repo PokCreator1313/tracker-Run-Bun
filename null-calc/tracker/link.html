@@ -1,0 +1,154 @@
+<script type="text/javascript">/* Lien avec le tracker : petites images, boîtes de dialogue et copie.
+   Le calcul, les données et la mise en page sont ceux du calculateur de Pokémon Null d'origine. */
+(function () {
+	'use strict';
+	var own = null, seen = {}, back = null;
+	/* en ligne, le tracker prête ses sprites ; dans le dossier, les images viennent de la même adresse que le site d'origine */
+	try { if (window.parent !== window && typeof window.parent.rbSprite === 'function') own = window.parent.rbSprite; } catch (e) { own = null; }
+	var svg = function (x) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">' + x + '</svg>'); };
+	var badge = function (n) { return svg('<rect x="5" y="10" width="30" height="21" rx="6" fill="#34373d"/><text x="20" y="24.500" text-anchor="middle" font-family="Verdana,sans-serif" font-size="10" font-weight="bold" fill="#fff">' + String(n).replace(/[^a-z]/gi, '').slice(0, 3) + '</text><!--' + String(n).replace(/[^\w ]/g, '') + '-->'); };
+	window.rbIcon = function (p) { // null : la page garde l'adresse d'origine
+		var n = p.name; if (!own) return null;
+		if (n === 'Arceus' && p.item && typeof getArceusFormeFromItem === 'function') n = getArceusFormeFromItem(p.item) || n;
+		if (!seen[n]) {
+			if (!back) { back = {}; for (var k in NUL_TABLES.alias) if (!back[NUL_TABLES.alias[k]]) back[NUL_TABLES.alias[k]] = k; } // le nom que le tracker donne à ce Pokémon
+			var o = null; try { o = own(back[n] || n); } catch (e) { o = null; }
+			seen[n] = o ? svg('<svg x="1" y="1" width="38" height="38" viewBox="' + o.r.slice(0, 4).join(' ') + '"><image width="' + o.r[4] + '" height="' + o.r[5] + '" href="data:image/' + o.t + ';base64,' + o.b + '"/></svg>') : badge(n);
+		}
+		return seen[n];
+	};
+	window.rbRedraw = function () { // les sprites du tracker ont changé
+		var was = {}, n; for (n in seen) was[seen[n]] = n; seen = {};
+		Array.prototype.forEach.call(document.images, function (i) { var k = was[i.getAttribute('src')]; if (k) { i.removeAttribute('data-icon-primary'); i.removeAttribute('data-icon-fallback'); i.src = window.rbIcon({ name: k }); } });
+	};
+	document.addEventListener('error', function (e) { // image introuvable ou pas de connexion : une pastille avec le début du nom
+		var i = e.target, n; if (!i || i.tagName !== 'IMG' || !/\.png$/.test(i.src)) return;
+		n = decodeURIComponent(i.src.split('/').pop().slice(0, -4)); if (i.onerror && /-small$/i.test(n)) return; // la page essaie d'abord la grande image
+		i.onerror = null; i.src = badge(n.replace(/-small$/i, ''));
+	}, true);
+
+	/* ---- le tracker envoie la box de la run en cours, et le dresseur choisi dans l'onglet Combats ----
+	   Chaque Pokémon passe par l'import d'origine (addSets) : il se comporte comme un set collé à la main. */
+	var NAMES = null, KEYS = {}, have = {}, first = true; // have : ce que cette page a déjà chargé
+	var NAT = 'Hardy,Lonely,Brave,Adamant,Naughty,Bold,Docile,Relaxed,Impish,Lax,Timid,Hasty,Serious,Jolly,Naive,Modest,Mild,Quiet,Bashful,Rash,Calm,Gentle,Sassy,Careful,Quirky'.split(',');
+	function plain(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+	function species(n) {
+		n = NUL_TABLES.alias[n] || n || ''; if (calc.SPECIES[9][n] !== undefined) return n;
+		if (!NAMES) { NAMES = {}; for (var s in calc.SPECIES[9]) if (!NAMES[plain(s)]) NAMES[plain(s)] = s; }
+		return NAMES[plain(n)] || '';
+	}
+	function read(k) { try { return JSON.parse(nulStore.getItem(k) || '{}') || {}; } catch (e) { return {}; } }
+	var HPT = 'Fighting,Flying,Poison,Ground,Rock,Bug,Ghost,Steel,Fire,Water,Grass,Electric,Psychic,Ice,Dragon,Dark'.split(',');
+	function hidden(v) { return v && v.length === 6 ? HPT[Math.floor(((v[0] & 1) + 2 * (v[1] & 1) + 4 * (v[2] & 1) + 8 * (v[5] & 1) + 16 * (v[3] & 1) + 32 * (v[4] & 1)) * 5 / 21)] : ''; } // le type vient des IV
+	/* gm : les nombres du jeu, lus par le script mGBA : espèce, objet, niveau, nature, talent, attaques, IV.
+	   Sans eux, ce que le tracker sait : pas d'objet, et le niveau du level cap. */
+	function set(m) {
+		var g = m.gm, T = NUL_TABLES, s, t, iv, mv;
+		if (g) { s = T.mon[g[0]] || ''; t = [s + (T.item[g[1]] ? ' @ ' + T.item[g[1]] : ''), 'Ability: ' + (T.ab[g[4]] || ''), 'Level: ' + g[2], (NAT[g[3]] || 'Serious') + ' Nature']; iv = g[6]; mv = g[5].map(function (x) { return T.move[x]; }); } else { s = species(m.s); t = [s, 'Ability: ' + m.ab, 'Level: ' + m.lv, (m.na || 'Serious') + ' Nature']; iv = m.iv; mv = m.mv || []; }
+		if (calc.SPECIES[9][s] === undefined) return null;
+		if (iv && iv.length === 6) t.push('IVs: ' + ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].map(function (x, i) { return iv[i] + ' ' + x; }).join(' / '));
+		mv.forEach(function (x) { if (x) t.push('- ' + (x === 'Hidden Power' && hidden(iv) ? x + ' ' + hidden(iv) : x)); });
+		return { s: s, h: t.join('\n'), t: m.t ? 1 : 0 };
+	}
+	function image(o) { return document.getElementById(o.s + o.n); }
+	function pick(id) { var i = Array.prototype.find.call(document.querySelectorAll('.trainer-pok.left-side'), function (x) { return x.getAttribute('data-id') === id; }); if (i) $(i).click(); return !!i; }
+	function drop(o) { // le set et ceux que la page en avait tirés : Mégas, formes de Rotom…
+		var c = read('customsets');
+		[o.s].concat(o.x || []).forEach(function (s) {
+			if (c[s]) { delete c[s][o.n]; if (!Object.keys(c[s]).length) delete c[s]; }
+			deleteMovesetFromAllSetdex(s, o.n);
+			var i = document.getElementById(s + o.n); if (i) i.parentNode.removeChild(i);
+		});
+		if (Object.keys(c).length) nulStore.setItem('customsets', JSON.stringify(c)); else nulStore.removeItem('customsets');
+	}
+	function add(o) {
+		var was = read('customsets'), now, s; addSets(o.h, o.n); now = read('customsets'); o.x = [];
+		for (s in now) if (s !== o.s && now[s][o.n] && !(was[s] && was[s][o.n])) o.x.push(s);
+	}
+	function sync(L) {
+		var old = read('rb-box'), now = {}, order = [], fresh = {}, id, cur = $('input.player').val(); KEYS = {};
+		L.slice().sort(function (a, b) { return a.k - b.k; }).forEach(function (m) {
+			var o = set(m), n = m.n || 'My box', k = 2; if (!o) return;
+			o.n = n; while (now[id = o.s + ' (' + o.n + ')']) o.n = n + ' ' + k++; // deux fois la même espèce sans surnom
+			now[id] = o; KEYS[m.k] = id;
+		});
+		L.forEach(function (m) { if (KEYS[m.k]) order.push(KEYS[m.k]); });
+		for (id in have) if (!old[id]) old[id] = have[id];
+		for (id in old) if (!now[id]) drop(old[id]);
+		order.forEach(function (id) {
+			var o = now[id]; if (have[id] && have[id].h === o.h && image(o)) { o.x = have[id].x; return; }
+			if (old[id]) drop(old[id]); // ses Mégas suivent le nouveau niveau
+			add(o); fresh[id] = 1;
+		});
+		order.forEach(function (id) { // l'équipe dans Team, le reste dans Box ; une image déplacée à la main reste où elle est
+			var o = now[id], i = image(o); if (i && (!have[id] || have[id].t !== o.t)) document.getElementById(o.t ? 'team-poke-list' : 'box-poke-list').appendChild(i);
+		});
+		have = now; try { nulStore.setItem('rb-box', JSON.stringify(now)); } catch (e) { /* stockage plein */ }
+		if (order.length && (first || !now[cur] && old[cur])) pick(order[0]); else if (fresh[cur]) pick(cur);
+		if (!document.querySelector('.trainer-pok.left-side')) $(allPokemon('#importedSetsOptions')).hide();
+		if (order.length) first = false;
+	}
+	function lead(names, s) { // le premier Pokémon d'un dresseur, par le nom de son groupe dans la page d'origine ; s : celui qu'il a vraiment tiré au hasard
+		var b = null, i, j, p, n; names = [].concat(names); s = s && species(s);
+		if (s && SETDEX_SV[s]) for (j = 0; j < names.length; j++) if ((n = SETDEX_SV[s][names[j]]) && n.index !== undefined) return Number(n.index);
+		for (j = 0; j < names.length && b === null; j++) for (p in SETDEX_SV) if ((n = SETDEX_SV[p][names[j]]) && n.index !== undefined) { i = Number(n.index); if (b === null || i < b) b = i; }
+		return b;
+	}
+	function shown(i) { var p, n; for (p in SETDEX_SV) for (n in SETDEX_SV[p]) if (SETDEX_SV[p][n].index === i) return p + ' (' + n + ')'; return ''; }
+	function hp(side, now, max) {
+		var all = Number($(side + ' .max-hp').text()); $(side + ' .current-hp').val(now >= max ? all : Math.max(1, Math.round(now * all / max))).keyup();
+	}
+	var STATUS = [[128, 'Badly Poisoned'], [8, 'Poisoned'], [16, 'Burned'], [4096, 'Frostbite'], [64, 'Paralyzed'], [32, 'Frozen'], [7, 'Asleep']]; // les bits du jeu
+	/* d.hp et d.st : les PV et le statut de ton lead, quand le combat vient de commencer dans le jeu */
+	function foe(d) {
+		var me = KEYS[d.me], st, i = lead(d.i, d.s); if (i === null) return;
+		if ($('input.opposing').val() !== shown(i) || me && $('input.player').val() !== me) { // déjà face à face : ce que tu as réglé reste
+			selectTrainer(i); hp('#p2', 1, 1); // la page d'origine garde le pourcentage de PV du Pokémon d'avant
+			if (me) { pick(me); hp('#p1', 1, 1); }
+			setTimeout(function () { window.scrollTo(0, 0); }, 60);
+		}
+		document.getElementById(d.d ? 'doubles-format' : 'singles-format').click();
+		if (!me || !d.hp) return;
+		hp('#p1', d.hp[0], d.hp[1]); st = STATUS.filter(function (x) { return d.st & x[0]; })[0];
+		if (st) $('#p1 .status').val(st[1]).change();
+	}
+	window.addEventListener('message', function (e) {
+		var d = e.data; if (e.source !== window.parent || !d || typeof d !== 'object') return;
+		if (d.rb === 'box' && Array.isArray(d.l)) sync(d.l); else if (d.rb === 'trainer') foe(d);
+	});
+	/* prêt une fois que les scripts de la page ont fini de démarrer */
+	document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { try { window.parent.postMessage('rb-calc', '*'); } catch (e) { /* page ouverte seule */ } }, 0); });
+	/* une boîte vidée laissait « {} », et la page d'origine s'arrêtait dessus à l'ouverture suivante */
+	if (nulStore.getItem('customsets') === '{}') nulStore.removeItem('customsets');
+	/* le bouton Pokédex ouvre celui du tracker */
+	window.rbDex = function () { if (window.parent !== window) window.parent.postMessage('rb-dex', '*'); else location.href = '../index.html?nul#dex'; };
+
+	/* alert() et confirm() sont bloqués quand la page est affichée dans une autre */
+	function box(text, yes) {
+		var o = document.getElementById('rb-box'); if (o) { if (o.getAttribute('data-t') === text) return; o.parentNode.removeChild(o); }
+		o = document.createElement('div'); o.id = 'rb-box';
+		o.innerHTML = '<div role="alertdialog" aria-modal="true" aria-labelledby="rb-box-t"><p id="rb-box-t"></p><div>' + (yes ? '<button type="button" class="btn">Cancel</button>' : '') + '<button type="button" class="btn">OK</button></div></div>';
+		o.querySelector('p').textContent = text; o.setAttribute('data-t', text);
+		var B = o.querySelectorAll('button'), back = document.activeElement;
+		function end(ok) { document.removeEventListener('keydown', key, true); if (o.parentNode) o.parentNode.removeChild(o); if (back && back.focus) back.focus(); if (ok && yes) yes(); }
+		function key(e) {
+			if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } else if (e.key === 'Tab' && B.length > 1) { e.preventDefault(); (document.activeElement === B[0] ? B[1] : B[0]).focus(); } else if (e.key === 'Tab') e.preventDefault();
+		}
+		B[B.length - 1].onclick = function () { end(true); }; if (yes) B[0].onclick = function () { end(false); };
+		o.onclick = function (e) { if (e.target === o) end(false); };
+		document.addEventListener('keydown', key, true); document.body.appendChild(o); B[B.length - 1].focus();
+	}
+	window.rbAlert = function (t) { box(t); };
+	window.rbConfirm = function (t, yes) { box(t, yes); };
+	window.rbCopy = function (t) {
+		var old = function () {
+			return new Promise(function (ok, no) {
+				var a = document.createElement('textarea'), d = false, f = document.activeElement; a.value = t; a.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(a); a.select();
+				try { d = document.execCommand('copy'); } catch (e) { d = false; }
+				document.body.removeChild(a); if (f && f.focus) f.focus(); if (d) ok(); else no(new Error('copy'));
+			});
+		};
+		try { return navigator.clipboard.writeText(t).catch(old); } catch (e) { return old(); }
+	};
+})();
+</script>

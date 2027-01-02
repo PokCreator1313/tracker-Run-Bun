@@ -1,0 +1,16 @@
+<script>
+        window.nulStore = (function () {
+            var P = 'nul:', L, M = {};
+            try { L = localStorage; L.getItem(P); } catch (e) { L = { getItem: function (k) { return Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null; }, setItem: function (k, v) { M[k] = String(v); }, removeItem: function (k) { delete M[k]; } }; }
+            return new Proxy({
+                getItem: function (k) { return L.getItem(P + k); },
+                setItem: function (k, v) { L.setItem(P + k, v); },
+                removeItem: function (k) { L.removeItem(P + k); }
+            }, {
+                get: function (t, k) { if (k in t || typeof k !== 'string') return t[k]; var v = L.getItem(P + k); return v === null ? undefined : v; },
+                set: function (t, k, v) { L.setItem(P + k, v); return true; },
+                deleteProperty: function (t, k) { L.removeItem(P + k); return true; }
+            });
+        })();
+        window.POKEMON_ICONS_BASE = 'https://baat01.github.io/Null-1.2-Damage-Calc/icons/';
+    </script>

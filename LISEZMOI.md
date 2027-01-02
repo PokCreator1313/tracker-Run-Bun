@@ -13,3 +13,5 @@ Guide complet : [GUIDE.md](GUIDE.md).
 ## Pokémon Null (1.2.6)
 
 Même principe : charger `lua/null.lua` dans mGBA, puis ouvrir `app/null.html` (ou choisir Pokémon Null dans le menu du haut). Les combats gagnés avant le premier chargement du script ne sont pas comptés.
+
+Le calculateur de Pokémon Null est sous licence AGPL-3.0 : code source et licences dans `null-calc/`.
