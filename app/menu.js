@@ -219,12 +219,15 @@
     if (ici && !cadre) {
       cadre = document.createElement('iframe');
       cadre.src = 'calc.html'; cadre.title = 'Calculateur de dégâts';
-      cadre.style.cssText = 'display:block;width:100%;height:calc(100vh - 70px);border:0';
+      cadre.style.cssText = 'display:block;width:100%;border:0';
       main.after(cadre);
     }
     if (cadre) cadre.style.display = ici ? 'block' : 'none';
     main.style.display = ici ? 'none' : '';
     if (ici) document.documentElement.classList.add('nohero');
+    // calculateur : en-tête et menu restent en place, seule la page du calculateur défile
+    document.documentElement.classList.toggle('calc-plein', ici);
+    if (ici) scrollTo(0, 0);
   }
   new MutationObserver(apply).observe(main, { childList: true });
   render(); apply();

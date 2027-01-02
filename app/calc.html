@@ -796,7 +796,7 @@ body.light .dbl-note { background:#fff6cf; color:#4a3f00; }
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Run &amp; Bun — Damage Calculator</h1><span class="tag">TEST VERSION</span></header>
+  <header><h1>Pokémon Damage Calculator</h1></header>
 
   <div class="top">
     <div id="top-atk"></div>
@@ -871,7 +871,7 @@ body.light .dbl-note { background:#fff6cf; color:#4a3f00; }
     <li>Range Compare, Box 2, Trash, Export, type / forme / gender / HP % fields.</li>
     <li>Field conditions, hazards, English interface.</li></ul></div>
   <div id="info-credits" class="info" hidden><b>Credits</b><ul><li>Damage formula: @smogon/calc (Smogon, MIT licence).</li>
-    <li>Layout and features inspired by rnbcalc.sylmar.dev (PrincessSylmar).</li>
+    <li>Layout and features from rnbcalc.sylmar.dev; shapes from SylmarDev's calculator (MIT).</li>
     <li>Game data: dekzeh/runandbundex and PokeAPI.</li></ul></div>
   <footer>Data from the Run &amp; Bun source code (dekzeh/runandbundex) and PokeAPI.</footer>
 </div>
@@ -3763,6 +3763,7 @@ function saveSelectedTeamLink(team) {
 const MAX_TEAM_SIZE = 6;
 
 function renderMyTeamPills() {
+  renderMyBoxGrid(); // la Box suit l'équipe
   const team = loadSelectedTeamLink();
   if (!team.length) {
     myTeamEl.innerHTML = `<p class="sub" style="margin:0">No Pokémon in this battle's team — drag one from the Box.</p>`;
@@ -3977,7 +3978,11 @@ function renderMyBoxGrid() {
 
   const ctx = getDefenderMatchupContext();
 
-  myBoxEl.innerHTML = roster.map(name => {
+  // les Pokémon de l'équipe ne sont pas affichés une 2e fois dans la Box (un exemplaire retiré par membre)
+  const inTeam = loadSelectedTeamLink().slice();
+  const rest = roster.filter(name => { const i = inTeam.indexOf(findSpeciesByLooseName(name)); if (i < 0) return true; inTeam.splice(i, 1); return false; });
+
+  myBoxEl.innerHTML = rest.map(name => {
     const { resolved, mon, moves } = buildRosterCandidateMon(name);
     const spriteUrl = resolved ? getSpeciesSpriteUrl(resolved) : null;
     const active = resolved && resolved === findSpeciesByLooseName(state.attacker.species) ? " active" : "";
@@ -5470,9 +5475,10 @@ attackerPid = cur.pid; applyAttackerSpecies(cur.species);
   <script>
 // ---------- Bottom options ----------
 const OPT_KEY = "rnb_calc_opts_v1";
-const opts = Object.assign({ debug: false, search: false, range: true, boxTop: false, critPct: true, monHead: true, light: false },
+const opts = Object.assign({ debug: false, search: false, range: true, boxTop: true, critPct: true, monHead: true, light: false },
   (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)); } catch (e) { return null; } })());
 
+if (!opts.v3) Object.assign(opts, { boxTop: true, v3: true });
 if (!opts.v2) Object.assign(opts, { critPct: true, monHead: true, v2: true });
 
 const HIGH_CRIT = new Set(["Aeroblast", "Air Cutter", "Attack Order", "Blaze Kick", "Crabhammer", "Cross Chop", "Cross Poison", "Drill Run", "Karate Chop", "Leaf Blade", "Night Slash", "Poison Tail", "Psycho Cut", "Razor Leaf", "Razor Wind", "Shadow Claw", "Sky Attack", "Slash", "Spacial Rend", "Stone Edge", "Snipe Shot"]);
@@ -6060,5 +6066,158 @@ for(const panel of document.querySelectorAll("#attacker-panel, #defender-panel")
 
 </script>
 <script>renderResult();</script>
+<style id="skin-vert">
+/* Formes et tailles du calculateur d’origine, avec nos couleurs. Copyright (c) 2013-2023 Honko and other contributors, (c) 2024-2026 SylmarDev and other contributors, MIT licence.
+   palette et formes du calculateur d'origine (rnbcalc.sylmar.dev, MIT),
+   telles que reprises dans le calculateur du Run & Bun Tracker. Thème sombre uniquement. */
+body:not(.light) { --bg:#2b2c30; --panel:#2b2c30; --panel-2:#37393f; --border:#5a5b61; --text:#e4e4e4; --muted:#bbb; --accent:#7a9cff; --sel:#232e51; --hover:#6c6c6c; accent-color:#232e51;
+  background:#2b2c30; color:#e4e4e4; font:10pt Verdana, sans-serif; color-scheme:dark; }
+body:not(.light) .wrap { max-width:1285px; }
+body:not(.light) header { border-bottom:1px solid #5a5b61; }
+body:not(.light) header h1 { font-size:20px; }
+body:not(.light) header .tag { display:none; }
+body:not(.light) a { color:#7a9cff; }
+body:not(.light) hr, body:not(.light) .group { border-color:#5a5b61; }
+
+/* cadres carrés, titres centrés */
+body:not(.light) .box { background:#37393f; border:1px solid #5a5b61; border-radius:0; }
+body:not(.light) .box legend { color:#e4e4e4; font-weight:700; font-size:13.3px; }
+
+/* champs : liserés en creux, listes carrées */
+body:not(.light) input[type=text], body:not(.light) input[type=number], body:not(.light) textarea { background:#232323; color:#e4e4e4; border:2px solid; border-color:#1b1c1f #5a5b61 #5a5b61 #1b1c1f; border-radius:0; font-family:Arial, sans-serif; }
+body:not(.light) select { background:#232323; color:#e4e4e4; border:1px solid #5a5b61; border-radius:0; font-family:Arial, sans-serif; }
+body:not(.light) .sp-row .calc-species-input { background:linear-gradient(#2f3035, 70%, #232323); color:#e4e4e4; border:1px solid #5a5b61; border-radius:4px; font:13.3px Verdana, sans-serif; font-weight:400; padding:5px 8px; }
+body:not(.light) .calc-slot-name { background:linear-gradient(#2f3035, 70%, #232323) !important; border:1px solid #5a5b61 !important; border-radius:4px !important; font-family:Verdana, sans-serif !important; font-size:11px; }
+
+/* attaques du haut */
+body:not(.light) .mv { background:#2b2c30; border-color:#5a5b61; }
+body:not(.light) .mv.sel { background:#2b2c30; }
+body:not(.light) .mv.main, body:not(.light) .mv:has(input:checked).main { background:#232e51; border-color:#5a5b61; color:#e4e4e4; font-weight:700; }
+body:not(.light) .mv:hover { background:#45464c; }
+body:not(.light) .calc-result, body:not(.light) .calc-result .sub { color:#e4e4e4; }
+
+/* boutons à contour */
+body:not(.light) .pill, body:not(.light) .tg span, body:not(.light) .calc-slot-crit { background:#2b2c30; color:#e4e4e4; border-color:#5a5b61; }
+body:not(.light) .pill:hover, body:not(.light) .tg span:hover { background:#45464c; border-color:#888; }
+body:not(.light) .tg input:checked + span, body:not(.light) .crit-btn.on { background:#232e51; border-color:#5a5b61; color:#fff; font-weight:700; }
+
+/* boutons pleins */
+body:not(.light) #calc-trainer-nav .pill, body:not(.light) #trash-empty, body:not(.light) #boxes-empty, body:not(.light) #colors, body:not(.light) #options .pill,
+body:not(.light) #exp-one, body:not(.light) #exp-two, body:not(.light) #exp-all { background:#6c6c6c; border-color:transparent; border-radius:3px; color:#e4e4e4; }
+body:not(.light) #calc-trainer-nav .pill:hover, body:not(.light) #options .pill:hover, body:not(.light) #trash-empty:hover, body:not(.light) #boxes-empty:hover { background:#7c7c7c; }
+
+/* onglets latéraux */
+body:not(.light) .ctabs button { background:#6c6c6c; border:0; color:#e4e4e4; border-radius:3px; width:46px; font-weight:400; font-size:11px; }
+body:not(.light) .ctabs button i { color:#ccc; font-size:14px; }
+body:not(.light) .ctabs button.off { background:#3a3a3a; color:#ccc; }
+@media (min-width:1201px) { body:not(.light) .ctabs button { left:-58px; } body:not(.light) #defender-panel .ctabs button { left:auto; right:-58px; } }
+
+/* barre de vie, cases d'équipe et de box, dresseur adverse */
+body:not(.light) .hpbar { height:8px; border-radius:3px; }
+body:not(.light) .calc-box-tile, body:not(.light) .zone .calc-box-tile { background:transparent; }
+body:not(.light) .zone { border-color:#5a5b61; }
+body:not(.light) .calc-trainer-pill { background:#5a5b61; border-radius:6px; }
+body:not(.light) .calc-trainer-pill.active { border-color:#7a9cff; }
+body:not(.light) .movedrop { background:#2b2c30; border-color:#5a5b61; }
+body:not(.light) .movedrop div:hover, body:not(.light) .movedrop div.on { background:#232e51; }
+
+/* barre « Health », boutons Export, lignes un peu plus hautes */
+body:not(.light) .hpbar { position:relative; overflow:visible; margin-top:24px; }
+body:not(.light) .hpbar::before { content:"Health"; position:absolute; left:0; bottom:calc(100% + 3px); font-size:13.3px; }
+body:not(.light) .srow .tg span { padding-top:3px; padding-bottom:3px; }
+
+/* icônes à la taille de l'original : 40×30, sans case */
+.legmon { display:inline-block; vertical-align:middle; margin-left:8px; width:40px; height:30px; }
+.legmon img { width:40px; height:30px; image-rendering:pixelated; }
+#calc-my-box, #box2, #trash, #calc-my-team { grid-template-columns:repeat(7, 44px) !important; gap:6px 6px !important; }
+#calc-my-box > .calc-box-tile, #box2 > .calc-box-tile, #trash > .calc-box-tile, #calc-my-team .calc-trainer-pill { width:44px !important; height:34px !important; border-width:2px !important; border-radius:6px !important; }
+#calc-my-box .calc-box-sprite.mini, #box2 .calc-box-sprite.mini, #trash .calc-box-sprite.mini, #calc-my-team .calc-pill-sprite.mini, #calc-trainer-team img.calc-pill-sprite.mini { width:40px !important; height:30px !important; image-rendering:pixelated !important; }
+#calc-trainer-team .calc-trainer-pill:has(img) { display:inline-flex; flex-direction:column; align-items:center; width:44px; height:46px; padding:0; margin:0 8px 8px 0; box-sizing:border-box; vertical-align:top; position:relative; background:transparent; border:2px solid transparent; border-radius:6px; }
+#calc-trainer-team .calc-trainer-pill.active:has(img) { border-color:#7a9cff; background:#232e51; }
+#calc-trainer-team .calc-trainer-pill:hover:has(img) { border-color:#888; }
+#calc-trainer-team .calc-trainer-pill:has(img) .lvl { font-size:9px; line-height:11px; margin:0; }
+body:not(.light) .sp-row img { display:none; }
+body:not(.light) .sp-row .calc-species-input { width:100%; box-sizing:border-box; }
+/* fond de page noir */
+html:has(body:not(.light)), body:not(.light) { background:#000 !important; }
+/* équipe adverse : l'icône seule, le niveau reste au survol */
+#calc-trainer-team .calc-trainer-pill:has(img) .lvl { display:none !important; }
+#calc-trainer-team .calc-trainer-pill:has(img) { height:34px; justify-content:center; }
+/* Range Compare retiré */
+#range, #options [data-opt="range"] { display:none !important; }
+.add-btn { display:none !important; }
+/* zoom : un peu moins que l'original (il est à 100 %), au lieu de nos 80 % */
+.wrap { zoom:.9 !important; max-width:1285px !important; }
+/* tailles de texte et hauteurs de l'original */
+body:not(.light) .calc-result .sentence, body:not(.light) .calc-result > div:first-child { font-size:14.67px; }
+body:not(.light) .calc-result .rolls { font-size:10.67px; }
+body:not(.light) #top-atk h3, body:not(.light) #top-def h3, body:not(.light) .stats > b, body:not(.light) .stats .sl { font-size:10.67px; }
+body:not(.light) .tg span { font-size:10.67px !important; }
+body:not(.light) .calc-slot-name { font-size:10.8px; height:20px; box-sizing:border-box; }
+body:not(.light) .line select, body:not(.light) .line input, body:not(.light) .stats input, body:not(.light) .stats select { font-size:13.33px; height:21px; box-sizing:border-box; }
+body:not(.light) .line select, body:not(.light) .stats select { height:19px; padding-top:0; padding-bottom:0; }
+body:not(.light) .sp-row .calc-species-input { height:28px; }
+body:not(.light) .mv { min-height:24px; box-sizing:border-box; }
+/* gris assombris : moins de contraste avec le fond noir */
+body:not(.light) .box { background:#1e2024; border-color:#3d4046; }
+body:not(.light) header, body:not(.light) .group, body:not(.light) hr { border-color:#373a40 !important; }
+body:not(.light) input[type=text], body:not(.light) input[type=number], body:not(.light) textarea { background:#121316; border-color:#0a0a0c #3f4248 #3f4248 #0a0a0c; }
+body:not(.light) select { background:#121316; border-color:#3f4248; }
+body:not(.light) .sp-row .calc-species-input, body:not(.light) .calc-slot-name { background:linear-gradient(#292b30, 70%, #1a1c20); border-color:#3f4248 !important; }
+body:not(.light) .mv { background:#1a1c20; border-color:#3f4248; }
+body:not(.light) .mv.sel { background:#1a1c20; }
+body:not(.light) .mv.main, body:not(.light) .mv:has(input:checked).main { background:#232e51; }
+body:not(.light) .pill, body:not(.light) .tg span, body:not(.light) .calc-slot-crit { background:#1a1c20; border-color:#3f4248; }
+body:not(.light) .tg input:checked + span, body:not(.light) .crit-btn.on { background:#232e51; }
+body:not(.light) #calc-trainer-nav .pill, body:not(.light) #trash-empty, body:not(.light) #boxes-empty, body:not(.light) #colors, body:not(.light) #options .pill,
+body:not(.light) #exp-one, body:not(.light) #exp-two, body:not(.light) #exp-all, body:not(.light) .ctabs button { background:#34373d; }
+body:not(.light) .ctabs button.off { background:#1e2024; }
+body:not(.light) .calc-box-tile, body:not(.light) .zone .calc-box-tile, body:not(.light) .zone { border-color:#3d4046; }
+
+/* jamais de grand sprite dans les listes, même le temps du chargement */
+#calc-my-box img.calc-box-sprite, #box2 img.calc-box-sprite, #trash img.calc-box-sprite, #calc-my-team img.calc-pill-sprite, #calc-trainer-team img.calc-pill-sprite { width:40px !important; height:30px !important; object-fit:contain !important; }
+
+/* essai : mêmes mesures que le calculateur de référence (taille 100 %, colonnes 426/393/426, cases 45×35, box et équipe adverse en haut) */
+.wrap { zoom:1 !important; max-width:1285px !important; padding-left:16px !important; padding-right:16px !important; }
+@media (min-width:961px) { .cols { grid-template-columns:426fr 393fr 426fr !important; gap:4px !important; } }
+#calc-my-box, #box2, #trash, #calc-my-team { grid-template-columns:repeat(7,45px) !important; gap:2px 11px !important; }
+#calc-my-box > .calc-box-tile, #box2 > .calc-box-tile, #trash > .calc-box-tile, #calc-my-team .calc-trainer-pill { width:45px !important; height:35px !important; }
+#calc-my-box img.calc-box-sprite, #box2 img.calc-box-sprite, #trash img.calc-box-sprite, #calc-my-team img.calc-pill-sprite, #calc-trainer-team img.calc-pill-sprite { width:40px !important; height:30px !important; }
+#calc-trainer-team .calc-trainer-pill:has(img) { width:45px; height:35px; margin:0 11px 2px 0; }
+#box2, #trash { min-height:30px !important; border-color:transparent !important; padding:0 !important; }
+@media (max-width:1399px) { .wrap { zoom:.9 !important; } }
+/* l'équipe a le même fond que la box : seules les couleurs de matchup et la sélection ressortent */
+body:not(.light) #calc-my-team .calc-trainer-pill { background:transparent; border-color:#1c1a1b; }
+</style>
+<script>(()=>{ // petites icônes 40×30 du calculateur d'origine (May8th1995/sprites)
+  const ICON = en => "https://raw.githubusercontent.com/May8th1995/sprites/master/" + encodeURIComponent(en) + ".png";
+  const FR = {}; try { for (const [fr, id] of Object.entries(SPECIES_SPRITEID)) if (!FR[id]) FR[id] = fr; } catch (e) {}
+  const mini = img => {
+    const m = (img.getAttribute("src") || "").match(/\/gen5(?:ani)?\/([^/]+)\.(?:png|gif)/);
+    if (!m || !FR[m[1]] || img.dataset.big) return;
+    const big = img.src;
+    img.addEventListener("error", e => { if (img.dataset.big) return; e.stopImmediatePropagation(); img.dataset.big = 1; img.classList.remove("mini"); img.src = big; }, true);
+    img.removeAttribute("onerror"); img.classList.add("mini"); img.src = ICON(enSpecies(FR[m[1]]));
+  };
+  // les listes redessinées au clic demandent directement la petite icône : plus de grand sprite le temps d'un instant
+  try { const big = getSpeciesSpriteUrl; window.getSpeciesSpriteUrl = fr => big(fr) ? ICON(enSpecies(fr)) : null; } catch (e) {}
+  const draw = () => {
+    document.querySelectorAll("img.calc-pill-sprite, img.calc-box-sprite").forEach(mini);
+    for (const id of ["attacker", "defender"]) {
+      const leg = document.querySelector("#" + id + "-panel legend"), inp = document.querySelector("#" + id + "-form .calc-species-input");
+      if (!leg) continue;
+      let url = null; try { const k = inp && findSpeciesByLooseName(inp.value); url = k ? ICON(enSpecies(k)) : null; } catch (e) {}
+      let s = leg.querySelector(".legmon");
+      if (!url) { s?.remove(); continue; }
+      if (!s) { s = document.createElement("span"); s.className = "legmon"; s.innerHTML = "<img alt=''>"; s.firstChild.onerror = () => s.style.visibility = "hidden"; leg.appendChild(s); }
+      const i = s.firstChild; if (i.getAttribute("src") !== url) { s.style.visibility = ""; i.src = url; }
+    }
+  };
+  let t; const later = () => { clearTimeout(t); t = setTimeout(draw, 60); };
+  new MutationObserver(() => { document.querySelectorAll("img.calc-pill-sprite, img.calc-box-sprite").forEach(mini); later(); }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("change", later); draw();
+})();
+try { opts.range = false; applyOpts(); } catch (e) {} // Range Compare retiré : plus de boutons « + »
+</script>
 </body>
 </html>

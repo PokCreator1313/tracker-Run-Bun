@@ -159,3 +159,11 @@ html[data-theme=noir] nav .tabs button:not(.on){color:#fafafa!important}
 .cb small,.cb h2,.cb .mut{color:var(--mut);opacity:1}
 .cb button.on small{color:#000}
 .it input.sur{width:110px;flex:none}
+
+/* onglet Calculateur : un seul défilement, sous l'en-tête et le menu */
+html.calc-plein,html.calc-plein body{height:100vh;height:100dvh;overflow:hidden}
+html.calc-plein body{display:flex!important;flex-direction:column;margin:0!important;padding-bottom:0!important}
+html.calc-plein body>header,html.calc-plein body>nav{flex:none}
+html.calc-plein body>nav{margin:0!important;width:100%;box-sizing:border-box}
+html.calc-plein body>header{width:100%;box-sizing:border-box}
+html.calc-plein body>iframe{flex:1;min-height:0}
