@@ -243,6 +243,15 @@ local function publish()
 end
 
 local frame, ok, warned = 0, false, false
+-- Le jeu déplace sa sauvegarde en mémoire (changement de carte, début de combat) : une lecture isolée peut
+-- être fausse. Un retour en arrière ou un changement de partie n'est cru que s'il dure deux secondes.
+local cand
+local function settled(id, pt)
+  if not cand or cand.id ~= id or pt < cand.last or pt > cand.last + 3 then cand = { id = id, from = pt, n = 0 } end
+  cand.last, cand.n = pt, cand.n + 1
+  if cand.n >= 120 then local from = cand.from; cand = nil; return from end
+end
+
 local function step()
   frame = frame + 1
   if not emu then return end
@@ -257,8 +266,12 @@ local function step()
   local pt = emu:read16(sb2 + 14) * 3600 + emu:read8(sb2 + 16) * 60 + emu:read8(sb2 + 17)
   if id == 0 or emu:read8(PARTY - 3) == 0 then return end -- écran titre ou pas encore de Pokémon
   local name = string.format("0x%08X", id)
-  if name ~= run or not play or pt < play or pt > play + 3 then run, play = name, pt; load_history()
-  else play = pt end
+  if name ~= run or not play or pt < play or pt > play + 3 then
+    local from = settled(name, pt)
+    if not from then return end
+    run, play = name, from; load_history()
+  else cand = nil end
+  play = pt
   fight()
   if frame % 60 == 0 and not battle then publish() end
 end

@@ -53,7 +53,7 @@ local function prune(pt)
     if not t or t <= pt then kept[#kept + 1] = line end
   end
   if #kept < #events then
-    write_file(hist_path() .. ".bak", table.concat(events, "\n") .. "\n")
+    write_file(hist_path() .. "." .. os.time() .. ".bak", table.concat(events, "\n") .. "\n")
     events = kept; save_history()
   end
 end
@@ -129,16 +129,27 @@ local function publish()
     .. ',"events":[' .. table.concat(events, ",") .. "]});\n")
 end
 
+-- Le jeu déplace sa sauvegarde en mémoire (changement de carte, début de combat) : une lecture isolée peut
+-- être fausse. Un retour en arrière ou un changement de partie n'est cru que s'il dure deux secondes.
+local cand
+local function settled(id, pt)
+  if not cand or cand.id ~= id or pt < cand.last or pt > cand.last + 3 then cand = { id = id, from = pt, n = 0 } end
+  cand.last, cand.n = pt, cand.n + 1
+  if cand.n >= 120 then local from = cand.from; cand = nil; return from end
+end
+
 local function on_frame()
   local pt = G.play_time(emu)
   local id = pt and G.run_id(emu)
-  if not id then return end
-  if id ~= run then
-    run = id; cache = {}; load_history(); prune(pt)
+  if not id or tonumber(id) == 0 then return end
+  if id ~= run or not play_time or pt < play_time or pt > play_time + 3 then
+    local from = settled(id, pt)
+    if not from then return end
+    if id ~= run then run = id; load_history() end
+    prune(from); cache = {}
     battle:reset(); entries:reset(); mons:reset(Mons.LOAD_SETTLE)
-  elseif play_time and (pt < play_time or pt > play_time + 3) then
-    prune(pt); cache = {}
-    battle:reset(); entries:reset(); mons:reset(Mons.LOAD_SETTLE)
+  else
+    cand = nil
   end
   play_time = pt
   battle:step(); entries:step(pt); mons:step()
