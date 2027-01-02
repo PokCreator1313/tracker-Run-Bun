@@ -1830,4 +1830,13 @@ window.MOVE_TYPES={"Accelerock": "Roche", "Acid": "Poison", "Acid Armor": "Poiso
   document.addEventListener('keydown', e => { if (e.key === 'Escape') ouvrir(false); });
   window.addEventListener('blur', () => ouvrir(false)); // clic dans le calculateur
 })();
+</script><script>
+// l'équipe et la box lues par lua/null.lua vont aussi dans le calculateur
+(() => {
+  const suite = window.onLive; let dernier = null;
+  const cadre = () => document.querySelector('iframe');
+  const envoyer = () => { if (dernier) cadre()?.contentWindow?.postMessage({ rb: 'box', l: dernier.mons.filter(m => m.gm).map((m, k) => ({ k, n: m.nick, t: m.where === 'party' ? 1 : 0, gm: m.gm })) }, '*'); };
+  window.onLive = d => { suite(d); const neuf = !dernier || JSON.stringify(d.mons) !== JSON.stringify(dernier.mons); dernier = d; if (neuf) envoyer(); };
+  window.addEventListener('message', e => { if (e.data === 'rb-calc' && e.source === cadre()?.contentWindow) envoyer(); });
+})();
 </script></body></html>
